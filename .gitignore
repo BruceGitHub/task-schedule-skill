@@ -1,0 +1,8 @@
+# Local/session artifacts
+.orca/
+.DS_Store
+__pycache__/
+*.pyc
+
+# Personal plan state (uncomment to keep local only)
+# plan.md
