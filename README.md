@@ -1,6 +1,6 @@
 # task-schedule-skill
 
-A small **OpenCode skill + CLI** to plan and run AI-assisted work sessions using a *Human time / AI time* workflow.
+A portable **Agent Skill + CLI** to plan and run AI-assisted work sessions using a *Human time / AI time* workflow.
 
 It helps you decide **what to check next** when working with coding agents/models, without letting the first model response drive your attention.
 
@@ -16,7 +16,7 @@ It helps you decide **what to check next** when working with coding agents/model
 
 ## Contents
 
-- `.opencode/skills/task-schedule-skill/SKILL.md` — OpenCode skill (planning + "what should I check?" routing)
+- `skills/task-schedule-skill/SKILL.md` — portable Agent Skill (planning + "what should I check?" routing)
 - `plan.py` — fast CLI for the `next` rotation and task state updates
 - `plan_core.py` — shared plan operations used by the CLI and web UI
 - `ui_server.py` + `ui.html` — local web interface
@@ -77,15 +77,26 @@ PLAN_FILE=/path/to/plan.md python3 plan.py next
 
 Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocked`.
 
-## OpenCode usage
+## Agent CLI usage
 
-With the skill installed in your project (`.opencode/skills/task-schedule-skill/`), ask:
+The source skill uses the open `SKILL.md` format. Install it with your CLI's skill manager where available, or link/copy `skills/task-schedule-skill/` into that CLI's skill directory. Common project directories include `.agents/skills/`, `.claude/skills/`, and `.gemini/skills/`; some CLIs also discover `.agents/skills/` directly. Keep the skill folder name `task-schedule-skill` and its `SKILL.md` together.
+
+For example, to make it available to a CLI that reads `.agents/skills/`:
+
+```bash
+mkdir -p .agents/skills
+ln -s /path/to/task-schedule-skill/skills/task-schedule-skill .agents/skills/task-schedule-skill
+```
+
+For Claude Code or Gemini CLI, link the same source folder into `.claude/skills/` or `.gemini/skills/` respectively, or use that CLI's skill manager. Avoid maintaining multiple edited copies.
+
+Once installed, ask:
 
 - "Plan my session" (provide goal + tasks + WIP limit)
 - "next" / "where was I?"
 - "what should I check?"
 
-The skill reads `plan.md` and (best effort) reconciles it with visible signals (changed files / git diff / session context) before recommending the next concrete check.
+The skill reads `plan.md` and (best effort) reconciles it with visible signals (changed files and git diff) before recommending the next concrete check. It does not inspect agent session transcripts.
 
 ## Notes
 
