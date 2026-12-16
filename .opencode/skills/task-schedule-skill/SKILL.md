@@ -7,7 +7,7 @@ description: Plan and run AI-assisted work sessions using the Human-time/AI-time
 
 Plan work so **human reasoning quality drives the pace**, not model responsiveness. Maintain a living plan in Markdown and use it to answer "what should I check?" at any time.
 
-## Source method (Cap. 6 principles)
+## Core principles
 
 - **Human time** = attention, reasoning, decisions. **AI time** = model execution/waiting.
 - Group tasks by **common goal**, order by **priority** then **context**. Same domain = sequence; different domain = context switch (costly).
