@@ -1,4 +1,4 @@
-# ai-session-planner
+# task-schedule-skill
 
 A small **OpenCode skill + CLI** to plan and run AI-assisted work sessions using a *Human time / AI time* workflow.
 
@@ -16,7 +16,7 @@ It helps you decide **what to check next** when working with coding agents/model
 
 ## Contents
 
-- `.opencode/skills/ai-session-planner/SKILL.md` — OpenCode skill (planning + "what should I check?" routing)
+- `.opencode/skills/task-schedule-skill/SKILL.md` — OpenCode skill (planning + "what should I check?" routing)
 - `plan.py` — fast CLI for the `next` rotation and task state updates
 - `Makefile` — convenient commands
 - `plan.md` — example plan/template
