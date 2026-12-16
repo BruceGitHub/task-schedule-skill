@@ -12,13 +12,17 @@ Usage:
 from __future__ import annotations
 import re, sys, os, datetime
 
-PLAN = os.environ.get("PLAN_FILE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "plan.md")
+# Default: plan.md in current working directory (so it works from any repo).
+# Override with PLAN_FILE=/path/to/plan.md
+PLAN = os.environ.get("PLAN_FILE") or os.path.join(os.getcwd(), "plan.md")
 
 STATUS_ORDER = {"ready_to_check": 0, "blocked": 1, "todo": 2, "waiting_ai": 3, "in_progress": 4, "done": 5}
 ACTIVE = {"in_progress", "waiting_ai", "ready_to_check", "blocked"}
 
 
 def read():
+    if not os.path.exists(PLAN):
+        raise SystemExit(f"plan non trovato: {PLAN}\nSuggerimento: crea plan.md nella cartella corrente o usa PLAN_FILE=/path/plan.md")
     with open(PLAN, encoding="utf-8") as f:
         return f.read()
 

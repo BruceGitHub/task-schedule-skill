@@ -32,6 +32,26 @@ make done T=T3
 make waiting T=T1 M="waiting for agent result"
 ```
 
+From another repo/project (point to this skill's Makefile and your plan):
+
+```bash
+make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C /path/to/your/project where
+make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C /path/to/your/project next
+```
+
+Or call the script directly with a plan file:
+
+```bash
+PLAN_FILE=/path/to/your/project/plan.md python3 /home/rdiana/progetti/task-schedule-skill/plan.py next
+```
+
+Tip: add a shell alias:
+
+```bash
+alias tnext='make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C "$PWD"'
+# then: tnext next / tnext where / tnext done T=T3
+```
+
 Use a different plan file:
 
 ```bash
