@@ -7,7 +7,7 @@ Usage:
   python3 plan.py active
   python3 plan.py take T1
   python3 plan.py done T1
-  python3 plan.py waiting T1 "waiting for agent X"
+  python3 plan.py waiting T1
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def main() -> None:
             print(f"Chiuso {args[1]}.")
             print(f"Next: {core.format_task(following)}")
         elif command in ("waiting", "wait") and len(args) >= 2:
-            following = core.wait_for(PLAN, args[1], " ".join(args[2:]))
+            following = core.wait_for(PLAN, args[1])
             print(f"{args[1]} -> waiting_ai.")
             print(f"Next: {core.format_task(following)}")
         else:

@@ -15,7 +15,7 @@ help: ## Show commands
 	@echo "  make ui                   # avvia la UI locale (Ctrl+C per fermarla)"
 	@echo "  make take T=T1            # prendi un task specifico"
 	@echo "  make done T3              # chiudi task e passa al prossimo"
-	@echo "  make waiting T=T1 M=...   # segna task in attesa (delegato) e passa al prossimo"
+	@echo "  make waiting T=T1         # segna task in attesa (delegato) e passa al prossimo"
 
 next: ## Next task
 	@$(PY) $(SCRIPT) next
@@ -35,5 +35,5 @@ take: ## Take specific task (T=T1)
 done: ## Close task (e.g. make done T3)
 	@$(PY) $(SCRIPT) done $(if $(T),$(T),$(word 2,$(MAKECMDGOALS)))
 
-waiting: ## Mark waiting (T=T1 M="reason")
-	@$(PY) $(SCRIPT) waiting $(T) $(M)
+waiting: ## Mark waiting (T=T1)
+	@$(PY) $(SCRIPT) waiting $(T)

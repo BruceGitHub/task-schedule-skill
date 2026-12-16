@@ -17,9 +17,9 @@
 <!-- Priority: P1 highest. Context: same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
-| ID | Pri | Context | Mode | Task | Status | Waiting for / Next check | Notes |
-|---|---:|---|---|---|---|---|---|
-| T1 | P1 | example | FAST | Define first concrete task | todo | Next: replace this row with a real task |  |
+| ID | Pri | Context | Mode | Task | Status | Notes |
+|---|---:|---|---|---|---|---|
+| T1 | P1 | example | FAST | Define first concrete task | todo |  |
 
 ## Log
 - [--:--] Plan created.

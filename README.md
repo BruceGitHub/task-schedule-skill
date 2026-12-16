@@ -33,7 +33,7 @@ make next    # print next task and mark it in progress
 make ui      # start the local web UI at http://127.0.0.1:8765
 make take T=T1
 make done T3
-make waiting T=T1 M="waiting for agent result"
+make waiting T=T1
 ```
 
 From another repo/project (point to this skill's Makefile and your plan):
@@ -72,7 +72,7 @@ PLAN_FILE=/path/to/plan.md python3 plan.py next
 
 `plan.md` keeps:
 - `## Current` — fast path (`Focus`, `Next`, `WIP`, `Last update`)
-- `## Tasks` — table with priority/context/mode/status/next check
+- `## Tasks` — table with priority/context/mode/status/notes
 - `## Log` — optional history (not required for `next`)
 
 Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocked`.

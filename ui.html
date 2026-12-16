@@ -28,7 +28,7 @@
       .intro { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
       .connection { color: var(--muted); font-size: 13px; white-space: nowrap; padding-top: 9px; }
       .connection::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4a9b70; margin-right: 8px; }
-      .overview { display: grid; grid-template-columns: minmax(0, 1fr) 220px; background: var(--green); color: white; margin-bottom: 42px; }
+      .overview { position: sticky; top: 12px; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) 220px; background: var(--green); color: white; margin-bottom: 42px; }
       .focus { padding: 28px 30px 30px; min-height: 198px; display: flex; flex-direction: column; align-items: flex-start; }
       .section-label { margin: 0 0 13px; color: #c4dbcf; font-size: 13px; }
       .focus-title { margin: 0 0 9px; font-size: clamp(22px, 3vw, 29px); line-height: 1.15; letter-spacing: -0.025em; }
@@ -46,14 +46,26 @@
       h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
       .count { color: var(--muted); font-size: 13px; }
       .message { min-height: 21px; margin: 0 0 10px; color: #9a3d32; font-size: 14px; }
+      .task-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(100px, .7fr) minmax(140px, 1fr) minmax(110px, .7fr) auto; gap: 9px; padding: 16px; margin-bottom: 14px; background: var(--paper); }
+      .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+      .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
+      .task-form button { align-self: end; min-height: 38px; padding: 8px 13px; }
       .task-list { display: grid; gap: 8px; }
       .task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 17px 19px; background: var(--paper); }
+      .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
       .task-id { color: var(--green); font-size: 13px; font-weight: 700; }
       .task-title { margin: 0; font-size: 16px; font-weight: 620; line-height: 1.35; }
+      .edit-title { padding: 5px 8px; font-size: 12px; }
+      .task-title-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 8px 0 0 34px; }
+      .task-title-editor input { min-width: 0; border: 1px solid var(--line); padding: 8px 10px; color: var(--ink); font: inherit; font-size: 14px; }
+      .task-title-editor-actions { display: flex; gap: 7px; }
       .task-meta { margin: 7px 0 0 34px; color: var(--muted); font-size: 13px; }
-      .task-next { margin: 6px 0 0 34px; color: #46534d; font-size: 13px; }
+      .task-note { margin: 6px 0 0 34px; color: #46534d; font-size: 13px; white-space: pre-wrap; }
+      .task-note-editor { display: grid; gap: 8px; margin-top: 10px; max-width: 700px; }
+      .task-note-editor textarea { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--line); padding: 9px 10px; color: var(--ink); font: inherit; font-size: 14px; }
+      .task-note-editor-actions { display: flex; gap: 7px; }
       .task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
       .action { padding: 8px 10px; background: #edf1ed; color: #34443c; font-size: 13px; }
       .action:hover { background: #e0e8e1; }
@@ -62,6 +74,10 @@
       .status { display: inline-block; color: var(--muted); font-size: 12px; white-space: nowrap; }
       .empty { padding: 30px 20px; background: var(--paper); color: var(--muted); }
       button:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
+      @media (max-width: 860px) {
+        .task-form { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2fr) minmax(0, .8fr); }
+        .task-form button { grid-column: 1 / -1; }
+      }
       @media (max-width: 680px) {
         .shell { padding: 26px 16px 42px; }
         header { flex-direction: column; gap: 10px; margin-bottom: 25px; }
@@ -73,7 +89,10 @@
         .meter small { grid-column: 1 / -1; margin-top: 9px; }
         .task { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
         .task-actions { justify-content: flex-start; }
-        .task-meta, .task-next { margin-left: 0; }
+        .task-title-editor, .task-meta, .task-note { margin-left: 0; }
+        .task-form { grid-template-columns: 1fr 1fr; }
+        .task-form label:first-child, .task-form label:nth-child(3) { grid-column: 1 / -1; }
+        .task-form button { grid-column: 1 / -1; }
       }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
     </style>
@@ -108,6 +127,21 @@
           <span class="count" id="task-count"></span>
         </div>
         <p class="message" id="message" role="status" aria-live="polite"></p>
+        <form class="task-form" id="task-form">
+          <label>Nuovo task
+            <input name="task" maxlength="200" required placeholder="Cosa vuoi fare?" />
+          </label>
+          <label>Priorità
+            <select name="pri"><option>P1</option><option selected>P2</option><option>P3</option></select>
+          </label>
+          <label>Contesto
+            <input name="ctx" maxlength="80" required placeholder="es. documentazione" />
+          </label>
+          <label>Modalità
+            <select name="mode"><option>FAST</option><option>LONG</option></select>
+          </label>
+          <button class="primary" type="submit">Aggiungi</button>
+        </form>
         <div class="task-list" id="task-list"></div>
       </section>
     </main>
@@ -156,19 +190,109 @@
           addText(list, "p", "empty", "Non ci sono task nella tabella di plan.md.");
           return;
         }
-        for (const task of state.tasks) {
+        const orderedTasks = [
+          ...state.tasks.filter((task) => task.status !== "done"),
+          ...state.tasks.filter((task) => task.status === "done")
+        ];
+        for (const task of orderedTasks) {
           const row = document.createElement("article");
           row.className = "task";
+          row.id = `task-${task.id}`;
+          row.tabIndex = -1;
           const main = document.createElement("div");
           main.className = "task-main";
           const line = document.createElement("div");
           line.className = "task-line";
           addText(line, "span", "task-id", task.id);
           addText(line, "h3", "task-title", task.task);
+          const editTitle = document.createElement("button");
+          editTitle.type = "button";
+          editTitle.className = "action edit-title";
+          editTitle.textContent = "Modifica titolo";
+          editTitle.addEventListener("click", () => {
+            const editor = document.createElement("form");
+            editor.className = "task-title-editor";
+            const titleInput = document.createElement("input");
+            titleInput.type = "text";
+            titleInput.required = true;
+            titleInput.maxLength = 200;
+            titleInput.value = task.task;
+            titleInput.setAttribute("aria-label", `Titolo per ${task.id}`);
+            const editorActions = document.createElement("div");
+            editorActions.className = "task-title-editor-actions";
+            const saveTitle = document.createElement("button");
+            saveTitle.type = "submit";
+            saveTitle.className = "action complete";
+            saveTitle.textContent = "Salva titolo";
+            const cancelEdit = document.createElement("button");
+            cancelEdit.type = "button";
+            cancelEdit.className = "action";
+            cancelEdit.textContent = "Annulla";
+            editorActions.append(saveTitle, cancelEdit);
+            editor.append(titleInput, editorActions);
+            editor.addEventListener("submit", (event) => {
+              event.preventDefault();
+              runAction("title", task.id, { title: titleInput.value });
+            });
+            cancelEdit.addEventListener("click", () => {
+              editor.remove();
+              editTitle.hidden = false;
+            });
+            editTitle.hidden = true;
+            main.insertBefore(editor, line.nextSibling);
+            titleInput.focus();
+            titleInput.select();
+          });
+          line.append(editTitle);
           addText(line, "span", "status", labels[task.status] || task.status);
           main.append(line);
           addText(main, "p", "task-meta", `${task.pri} · ${task.ctx} · ${task.mode}`);
-          if (task.wait && task.wait !== "-") addText(main, "p", "task-next", task.wait);
+          if (task.notes && task.notes !== "-") {
+            const note = document.createElement("p");
+            note.className = "task-note";
+            const strongNote = document.createElement("strong");
+            strongNote.textContent = `Nota: ${task.notes}`;
+            note.append(strongNote);
+            main.append(note);
+          }
+          const editNote = document.createElement("button");
+          editNote.type = "button";
+          editNote.className = "action";
+          editNote.textContent = "Modifica nota";
+          editNote.addEventListener("click", () => {
+            const editor = document.createElement("form");
+            editor.className = "task-note-editor";
+            const noteInput = document.createElement("textarea");
+            noteInput.maxLength = 500;
+            noteInput.setAttribute("aria-label", `Nota per ${task.id}`);
+            noteInput.placeholder = "Aggiungi una nota";
+            noteInput.value = task.notes === "-" ? "" : task.notes;
+            const editorActions = document.createElement("div");
+            editorActions.className = "task-note-editor-actions";
+            const saveNote = document.createElement("button");
+            saveNote.type = "submit";
+            saveNote.className = "action complete";
+            saveNote.textContent = "Salva nota";
+            const cancelEdit = document.createElement("button");
+            cancelEdit.type = "button";
+            cancelEdit.className = "action";
+            cancelEdit.textContent = "Annulla";
+            editorActions.append(saveNote, cancelEdit);
+            editor.append(noteInput, editorActions);
+            editor.addEventListener("submit", (event) => {
+              event.preventDefault();
+              runAction("note", task.id, { note: noteInput.value });
+            });
+            cancelEdit.addEventListener("click", () => {
+              editor.remove();
+              editNote.hidden = false;
+            });
+            editNote.hidden = true;
+            main.append(editor);
+            noteInput.focus();
+            noteInput.select();
+          });
+          main.append(editNote);
           row.append(main);
 
           const actions = document.createElement("div");
@@ -195,13 +319,8 @@
         }
       }
 
-      async function runAction(action, id) {
-        const payload = { action, id };
-        if (action === "waiting") {
-          const reason = window.prompt("Perché è in attesa? (facoltativo)");
-          if (reason === null) return;
-          payload.reason = reason;
-        }
+      async function runAction(action, id, fields = {}) {
+        const payload = { action, id, ...fields };
         byId("message").textContent = "Aggiornamento…";
         try {
           const response = await fetch("/api/action", {
@@ -212,12 +331,38 @@
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Errore durante l'aggiornamento.");
           render(data);
+          if (action === "add") {
+            byId("task-form").reset();
+            byId("task-form").querySelector('[name="task"]').focus();
+          }
+          if (action === "next" && data.focus_id) {
+            const row = byId(`task-${data.focus_id}`);
+            if (row) {
+              row.focus({ preventScroll: true });
+              row.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+            }
+          }
         } catch (error) {
           byId("message").textContent = error.message;
         }
       }
 
       byId("next-button").addEventListener("click", () => runAction("next"));
+      byId("task-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        runAction("add", null, {
+          task: form.get("task"), pri: form.get("pri"), ctx: form.get("ctx"), mode: form.get("mode")
+        });
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (byId("next-button").disabled) return;
+        const target = event.target;
+        if (target instanceof HTMLElement && (target.closest("input, textarea, select, button") || target.isContentEditable)) return;
+        event.preventDefault();
+        runAction("next");
+      });
       loadState();
     </script>
   </body>

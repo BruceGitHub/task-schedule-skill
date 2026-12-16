@@ -88,7 +88,19 @@ class Handler(BaseHTTPRequestHandler):
             elif action == "done":
                 core.complete(PLAN, task_id)
             elif action == "waiting":
-                core.wait_for(PLAN, task_id, str(data.get("reason", "")))
+                core.wait_for(PLAN, task_id)
+            elif action == "add":
+                core.add_task(
+                    PLAN,
+                    str(data.get("task", "")),
+                    str(data.get("pri", "P2")),
+                    str(data.get("ctx", "")),
+                    str(data.get("mode", "FAST")),
+                )
+            elif action == "note":
+                core.update_note(PLAN, task_id, str(data.get("note", "")))
+            elif action == "title":
+                core.update_title(PLAN, task_id, str(data.get("title", "")))
             else:
                 raise ValueError("Azione non riconosciuta.")
             self._json(core.state(PLAN))

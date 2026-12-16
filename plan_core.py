@@ -17,6 +17,7 @@ def read_plan(path: str) -> str:
 
 
 def write_plan(path: str, content: str) -> None:
+    content = normalize_plan(content)
     with open(path, "w", encoding="utf-8") as file:
         file.write(content)
 
@@ -32,17 +33,44 @@ def parse_tasks(md: str) -> list[dict[str, str]]:
         if not line.startswith("|") or line.startswith("| ID ") or line.startswith("|---"):
             continue
         parts = [part.strip() for part in line.strip().strip("|").split("|")]
-        if len(parts) < 8:
+        if len(parts) < 7:
             continue
-        tid, pri, ctx, mode, task, status, wait, notes = parts[:8]
+        if len(parts) >= 8:
+            tid, pri, ctx, mode, task, status, _, notes = parts[:8]
+        else:
+            tid, pri, ctx, mode, task, status, notes = parts[:7]
         if re.match(r"^T\d+$", tid):
             tasks.append({"id": tid, "pri": pri, "ctx": ctx, "mode": mode, "task": task,
-                          "status": status, "wait": wait, "notes": notes})
+                          "status": status, "notes": notes})
     return tasks
 
 
 def task_line(task: dict[str, str]) -> str:
-    return f"| {task['id']} | {task['pri']} | {task['ctx']} | {task['mode']} | {task['task']} | {task['status']} | {task['wait']} | {task['notes']} |"
+    return f"| {task['id']} | {task['pri']} | {task['ctx']} | {task['mode']} | {task['task']} | {task['status']} | {task['notes']} |"
+
+
+def normalize_plan(md: str) -> str:
+    lines = md.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        if line.startswith("| ID ") and "Waiting for / Next check" in line:
+            lines[index] = "| ID | Pri | Context | Mode | Task | Status | Notes |\n"
+            continue
+        if line.startswith("|---"):
+            parts = [part.strip() for part in line.strip().strip("|").split("|")]
+            if len(parts) >= 8:
+                parts = parts[:6] + parts[7:]
+                newline = "\n" if line.endswith("\n") else ""
+                lines[index] = "| " + " | ".join(parts) + " |" + newline
+            continue
+        if not re.match(r"^\|\s*T\d+\s*\|", line):
+            continue
+        parts = [part.strip() for part in line.strip().strip("|").split("|")]
+        if len(parts) >= 8:
+            task = {"id": parts[0], "pri": parts[1], "ctx": parts[2], "mode": parts[3],
+                    "task": parts[4], "status": parts[5], "notes": parts[7]}
+            newline = "\n" if line.endswith("\n") else ""
+            lines[index] = task_line(task) + newline
+    return "".join(lines)
 
 
 def replace_task(md: str, task: dict[str, str]) -> str:
@@ -112,26 +140,21 @@ def pick_next(tasks: list[dict[str, str]], current_id: str | None = None) -> dic
 
 
 def pick_after(tasks: list[dict[str, str]], focus_id: str | None) -> dict[str, str] | None:
-    others = [task for task in tasks if task["status"] != "done" and task["id"] != focus_id]
-    if not others:
-        return next((task for task in tasks if task["id"] == focus_id), None)
-    best_status = min(STATUS_ORDER.get(task["status"], 9) for task in others)
-    eligible_ids = {task["id"] for task in others if STATUS_ORDER.get(task["status"], 9) == best_status}
+    candidates = [task for task in tasks if task["status"] != "done"]
+    if not candidates:
+        return None
     focus_index = next((index for index, task in enumerate(tasks) if task["id"] == focus_id), -1)
     for offset in range(1, len(tasks) + 1):
         candidate = tasks[(focus_index + offset) % len(tasks)]
-        if candidate["id"] in eligible_ids:
+        if candidate["status"] != "done":
             return candidate
-    return others[0]
+    return candidates[0]
 
 
 def format_task(task: dict[str, str] | None) -> str:
     if not task:
         return "Nessun task rimasto."
-    next_step = task["wait"]
-    if next_step.lower().startswith("next:"):
-        next_step = next_step[5:].strip()
-    return f"{task['id']} — {task['task']} ({task['pri']}, {task['mode']}, {task['ctx']}) | Next: {next_step}"
+    return f"{task['id']} — {task['task']}"
 
 
 def state(path: str) -> dict:
@@ -181,7 +204,7 @@ def take(path: str, task_id: str) -> dict[str, str]:
 def complete(path: str, task_id: str) -> dict[str, str] | None:
     md, tasks = load(path)
     task = find_task(tasks, task_id)
-    task["status"], task["wait"] = "done", "-"
+    task["status"] = "done"
     md = replace_task(md, task)
     following = pick_next(tasks, current_id=task["id"])
     if following and following["status"] == "todo":
@@ -193,12 +216,10 @@ def complete(path: str, task_id: str) -> dict[str, str] | None:
     return following
 
 
-def wait_for(path: str, task_id: str, reason: str) -> dict[str, str] | None:
+def wait_for(path: str, task_id: str) -> dict[str, str] | None:
     md, tasks = load(path)
     task = find_task(tasks, task_id)
     task["status"] = "waiting_ai"
-    if reason:
-        task["wait"] = f"Waiting: {reason}"
     md = replace_task(md, task)
     following = pick_next(tasks, current_id=task["id"])
     if following and following["status"] == "todo":
@@ -214,4 +235,69 @@ def find_task(tasks: list[dict[str, str]], task_id: str) -> dict[str, str]:
     task = next((item for item in tasks if item["id"].lower() == task_id.lower()), None)
     if not task:
         raise ValueError(f"task {task_id} non trovato")
+    return task
+
+
+def add_task(path: str, title: str, pri: str, ctx: str, mode: str) -> dict[str, str]:
+    md, tasks = load(path)
+
+    def clean(value: str) -> str:
+        return " ".join(value.replace("|", "/").split()).strip()
+
+    title, ctx = clean(title), clean(ctx)
+    pri, mode = pri.upper().strip(), mode.upper().strip()
+    if not title:
+        raise ValueError("Inserisci il nome del task.")
+    if len(title) > 200:
+        raise ValueError("Il nome del task deve essere entro 200 caratteri.")
+    if not ctx:
+        raise ValueError("Inserisci il contesto del task.")
+    if len(ctx) > 80:
+        raise ValueError("Il contesto deve essere entro 80 caratteri.")
+    if pri not in {"P1", "P2", "P3"}:
+        raise ValueError("La priorità deve essere P1, P2 o P3.")
+    if mode not in {"FAST", "LONG"}:
+        raise ValueError("La modalità deve essere FAST o LONG.")
+
+    task_number = max((int(task["id"][1:]) for task in tasks), default=0) + 1
+    task = {"id": f"T{task_number}", "pri": pri, "ctx": ctx, "mode": mode,
+            "task": title, "status": "todo", "notes": "-"}
+    lines = md.splitlines(keepends=True)
+    task_line_indices = [i for i, line in enumerate(lines) if re.match(r"^\|\s*T\d+\s*\|", line)]
+    first_done = next((i for i in task_line_indices if "| done |" in lines[i]), None)
+    insert_at = first_done if first_done is not None else (task_line_indices[-1] + 1 if task_line_indices else None)
+    if insert_at is None:
+        marker = next((i for i, line in enumerate(lines) if line.startswith("## Tasks")), None)
+        if marker is None:
+            raise ValueError("Sezione '## Tasks' non trovata nel piano.")
+        separator = next((i for i in range(marker + 1, len(lines)) if lines[i].startswith("|---")), None)
+        if separator is None:
+            raise ValueError("Tabella dei task non trovata nel piano.")
+        insert_at = separator + 1
+    lines.insert(insert_at, task_line(task) + "\n")
+    write_plan(path, "".join(lines))
+    return task
+
+
+def update_note(path: str, task_id: str, note: str) -> dict[str, str]:
+    md, tasks = load(path)
+    task = find_task(tasks, task_id)
+    note = " ".join(note.replace("|", "/").split()).strip()
+    if len(note) > 500:
+        raise ValueError("La nota deve essere entro 500 caratteri.")
+    task["notes"] = note or "-"
+    write_plan(path, replace_task(md, task))
+    return task
+
+
+def update_title(path: str, task_id: str, title: str) -> dict[str, str]:
+    md, tasks = load(path)
+    task = find_task(tasks, task_id)
+    title = " ".join(title.replace("|", "/").split()).strip()
+    if not title:
+        raise ValueError("Il titolo non può essere vuoto.")
+    if len(title) > 200:
+        raise ValueError("Il titolo deve essere entro 200 caratteri.")
+    task["task"] = title
+    write_plan(path, replace_task(md, task))
     return task

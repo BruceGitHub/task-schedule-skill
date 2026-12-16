@@ -22,7 +22,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 
 - Default path: `plan.md` in the current working directory (or the path the user specifies). If a plan file already exists, use it.
 - The plan file is the source of truth. Always read it before answering scheduling/check questions; update it after changes.
-- When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1 M="reason"`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
+- When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
 
 ### Template
 
@@ -40,9 +40,9 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 <!-- Priority: P1 highest. Context: a shared tag/domain; same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
-| ID | Pri | Context | Mode | Task | Status | Waiting for / Next check | Notes |
+| ID | Pri | Context | Mode | Task | Status | Notes |
 |---|---:|---|---|---|---|---|---|
-| T1 | P1 |  | FAST |  | todo |  |  |
+| T1 | P1 |  | FAST |  | todo |  |
 
 ## Log
 - [HH:MM] Planned session.
@@ -54,8 +54,8 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 When the user says `next` (or "prossimo"):
 - **Fast path**: read only `## Current` and the `## Tasks` table. **Do NOT read the Log** (it is optional history).
 - Treat the previously suggested/current task as taken/in corso (mark it `in_progress` if not already).
-- Pick the next task by: `ready_to_check` > `blocked` (needs decision) > `todo` > other `in_progress` (by priority, then same context). Respect WIP limit.
-- **Reply immediately** with only the next task: `ID — name (Pri, Mode, contesto) + Next check/azione`.
+- Pick the next non-done task after the current task in table order; wrap to the beginning and skip completed tasks.
+- **Reply immediately** with only the next task: `ID — task title`.
 - Then update state: set `## Current` (Focus/Next/WIP/Last update) and the task row status. Log append is optional; skip it when speed matters.
 - `prendo TX` explicitly selects TX (mark in_progress). `TX done/chiuso` marks done. `TX waiting/delegato` marks waiting_ai with expected result.
 - `dove ero rimasto?` -> answer from `## Current` only.
@@ -71,7 +71,7 @@ When the user says `next` (or "prossimo"):
 4. **Order**: by priority, then keep same-context tasks adjacent. Mark dependencies in Notes.
 5. **Size to time**: map to pomodoros. A FAST usually fits in one pomodoro; a LONG may span pomodoros but must have a check point.
 6. **Write/update `plan.md`** with the table and the first recommended action.
-7. **Report**: show the ordered plan, the current WIP count, and the single next action (do not list multiple "next" actions).
+7. **Report**: show only the next task as `ID — task title`; omit the full plan, notes, and verification details unless the user asks for them.
 
 ### 2) "What should I check?" (check/review routing)
 
@@ -83,7 +83,7 @@ When the user asks what to check/review/verify, or what to do next:
    - Recently modified files in the working area relevant to in-progress/waiting tasks.
    - Task status or output the user explicitly provides in the current request or conversation.
 3. **Reconcile** signals against the plan:
-   - `waiting_ai` task with visible output/changes -> mark `ready_to_check` and set a concrete **Next check** (what to verify, which file/command/result).
+   - `waiting_ai` task with visible output/changes -> mark `ready_to_check`; add a short verification clue to `Notes` only when needed.
    - `in_progress` task with no changes for a long time -> keep in progress but note it; do not guess completion.
    - FAST task that has grown in scope / blocked -> reclassify to LONG, record suspension point, re-plan.
 4. **Pick what to check now** using this order:
@@ -92,16 +92,14 @@ When the user asks what to check/review/verify, or what to do next:
    3. `in_progress` FAST item (continue the iteration).
    4. Next `todo` by priority/context if WIP allows.
    - Respect **WIP limit**: if WIP is full, recommend closing/checking an open task before starting a new one. Report current WIP = count of `in_progress|waiting_ai|ready_to_check|blocked`.
-5. **Update `plan.md`** (statuses, Next check, log entry with timestamp).
+5. **Update `plan.md`** (statuses and a log entry with timestamp; update `Notes` only when needed).
 6. **Answer clearly** with:
-   - "Check now:" 1-3 concrete items, each with *what to verify* and *evidence/location* (file, diff, test, output).
-   - "Why this order:" one line (priority/context/WIP).
-   - "After checking:" the next planned action.
+   - Only the next task ID and title. Keep the answer short; omit the task's notes and verification details.
 
 ### 3) Progress update / re-plan
 
-- On any status change, update the row, the `Waiting for / Next check` cell, and append a Log line.
-- When moving a task to `waiting_ai` (LONG), always record: what was delegated, what result is expected, and where to check it.
+- On any status change, update the row and append a Log line. Add context to `Notes` only when it will help resume the task.
+- When moving a task to `waiting_ai` (LONG), note what was delegated and the expected result in `Notes` or the Log only when it will help resume the work.
 - When a FAST becomes LONG: keep the task ID, switch Mode to LONG, set status `waiting_ai` or `todo` as appropriate, add suspension point in Notes, and re-order.
 - When closing a task (`done`), confirm the verification that justified closing (test passed, diff reviewed, behavior confirmed).
 
@@ -111,4 +109,4 @@ When the user asks what to check/review/verify, or what to do next:
 - Verification is human time: be specific (run/read/confirm X), not "look at it".
 - Do not mark done based only on "agent said done"; require a concrete check.
 - Keep the plan small and current; do not invent tasks the user didn't ask for.
-- If signals conflict (plan says waiting, but no evidence of work), report the uncertainty and the safest next check.
+- If signals conflict (plan says waiting, but no evidence of work), report the uncertainty briefly.
