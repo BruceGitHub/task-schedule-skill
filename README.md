@@ -49,7 +49,7 @@ Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocke
 
 ## OpenCode usage
 
-With the skill installed in your project (`.opencode/skills/ai-session-planner/`), ask:
+With the skill installed in your project (`.opencode/skills/task-schedule-skill/`), ask:
 
 - "Plan my session" (provide goal + tasks + WIP limit)
 - "next" / "where was I?"
