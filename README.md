@@ -18,6 +18,8 @@ It helps you decide **what to check next** when working with coding agents/model
 
 - `.opencode/skills/task-schedule-skill/SKILL.md` — OpenCode skill (planning + "what should I check?" routing)
 - `plan.py` — fast CLI for the `next` rotation and task state updates
+- `plan_core.py` — shared plan operations used by the CLI and web UI
+- `ui_server.py` + `ui.html` — local web interface
 - `Makefile` — convenient commands
 - `plan.md` — example plan/template
 
@@ -26,30 +28,38 @@ It helps you decide **what to check next** when working with coding agents/model
 ```bash
 # from this repo
 make where   # where you left off (reads Current state)
+make active  # list all active tasks
 make next    # print next task and mark it in progress
+make ui      # start the local web UI at http://127.0.0.1:8765
 make take T=T1
-make done T=T3
+make done T3
 make waiting T=T1 M="waiting for agent result"
 ```
 
 From another repo/project (point to this skill's Makefile and your plan):
 
 ```bash
-make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C /path/to/your/project where
-make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C /path/to/your/project next
+SKILL_DIR=/path/to/task-schedule-skill
+make -f "$SKILL_DIR/Makefile" -C "$PWD" where
+make -f "$SKILL_DIR/Makefile" -C "$PWD" next
+make -f "$SKILL_DIR/Makefile" -C "$PWD" ui
 ```
+
+The UI server binds only to `127.0.0.1`; stop it with Ctrl+C. It reads and updates the `plan.md` in the current project directory, just like the CLI. Set `PLAN_FILE=/path/to/plan.md` to use a different file, or `TASK_SCHEDULE_PORT=8766` to choose another port.
 
 Or call the script directly with a plan file:
 
 ```bash
-PLAN_FILE=/path/to/your/project/plan.md python3 /home/rdiana/progetti/task-schedule-skill/plan.py next
+SKILL_DIR=/path/to/task-schedule-skill
+PLAN_FILE="$PWD/plan.md" python3 "$SKILL_DIR/plan.py" next
 ```
 
 Tip: add a shell alias:
 
 ```bash
-alias tnext='make -f /home/rdiana/progetti/task-schedule-skill/Makefile -C "$PWD"'
-# then: tnext next / tnext where / tnext done T=T3
+export TASK_SCHEDULE_SKILL_DIR=/path/to/task-schedule-skill
+alias tnext='make -f "$TASK_SCHEDULE_SKILL_DIR/Makefile" -C "$PWD"'
+# then: tnext next / tnext where / tnext done T3
 ```
 
 Use a different plan file:
