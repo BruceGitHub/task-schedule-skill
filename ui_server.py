@@ -149,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
                 core.update_status(PLAN, task_id, str(data.get("status", "")))
             elif action == "priority":
                 core.update_priority(PLAN, task_id, str(data.get("priority", "")))
+            elif action == "wip_limit":
+                core.update_wip_limit(PLAN, data.get("wip_limit"))
             elif action == "open_plan":
                 selected_plan = choose_plan_file(PLAN)
                 if selected_plan:

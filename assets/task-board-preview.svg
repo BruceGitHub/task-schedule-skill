@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Task Schedule local UI preview</title>
+  <desc id="desc">Fictional task planning board with a sticky focus header, tasks, WIP controls, and a stopped Pomodoro timer.</desc>
+  <defs>
+    <linearGradient id="header" x2="0" y2="1"><stop stop-color="#173f32"/><stop offset="1" stop-color="#245643"/></linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#1d2b24" flood-opacity=".08"/></filter>
+  </defs>
+  <rect width="1440" height="900" fill="#f2f3ee"/>
+  <rect width="1440" height="248" fill="url(#header)"/>
+  <text x="70" y="54" fill="#b9d1c1" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2">MEADOW GATE DEMO · FICTIONAL PLAN</text>
+  <text x="70" y="111" fill="#fff" font-family="Arial,sans-serif" font-size="35" font-weight="700">Build a mock visitor counter</text>
+  <text x="70" y="146" fill="#d3e2d9" font-family="Arial,sans-serif" font-size="16">T2  ·  Demo  ·  LONG</text>
+  <rect x="70" y="174" width="156" height="42" rx="8" fill="#e2eee5"/>
+  <text x="148" y="201" text-anchor="middle" fill="#173f32" font-family="Arial,sans-serif" font-size="14" font-weight="700">Vai al task ↓</text>
+  <text x="280" y="190" fill="#d3e2d9" font-family="Arial,sans-serif" font-size="14">Piano di lavoro</text>
+  <circle cx="390" cy="185" r="4" fill="#94d0a3"/>
+  <text x="402" y="190" fill="#c2d7ca" font-family="Arial,sans-serif" font-size="12">connesso</text>
+  <rect x="1030" y="30" width="340" height="190" rx="12" fill="#fff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".22"/>
+  <text x="1054" y="60" fill="#d3e2d9" font-family="Arial,sans-serif" font-size="13">POMODORO · LAVORO</text>
+  <text x="1054" y="112" fill="#fff" font-family="Arial,sans-serif" font-size="39" font-weight="700">25:00</text>
+  <rect x="1054" y="137" width="74" height="34" rx="6" fill="#e2eee5"/>
+  <text x="1091" y="159" text-anchor="middle" fill="#173f32" font-family="Arial,sans-serif" font-size="13" font-weight="700">Avvia</text>
+  <rect x="1138" y="137" width="65" height="34" rx="6" fill="#ffffff" fill-opacity=".1" stroke="#d3e2d9" stroke-opacity=".45"/>
+  <text x="1170" y="159" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13">Stop</text>
+  <text x="70" y="281" fill="#69766e" font-family="Arial,sans-serif" font-size="13">/fictional-demo/plan.md</text>
+  <text x="1260" y="281" fill="#245643" font-family="Arial,sans-serif" font-size="13" font-weight="700">Copia percorso</text>
+  <text x="70" y="348" fill="#17231d" font-family="Arial,sans-serif" font-size="24" font-weight="700">Attività</text>
+  <text x="178" y="348" fill="#69766e" font-family="Arial,sans-serif" font-size="14">4 task</text>
+  <rect x="70" y="370" width="900" height="74" rx="9" fill="#fff" filter="url(#shadow)"/>
+  <text x="91" y="399" fill="#245643" font-family="Arial,sans-serif" font-size="13" font-weight="700">T1</text>
+  <text x="126" y="400" fill="#17231d" font-family="Arial,sans-serif" font-size="16" font-weight="700">Draft the fictional welcome copy</text>
+  <text x="126" y="424" fill="#69766e" font-family="Arial,sans-serif" font-size="12">P1  ·  Demo  ·  FAST</text>
+  <rect x="70" y="454" width="900" height="94" rx="9" fill="#e4ece4" stroke="#245643" stroke-width="2"/>
+  <text x="91" y="484" fill="#245643" font-family="Arial,sans-serif" font-size="13" font-weight="700">T2</text>
+  <text x="126" y="485" fill="#17231d" font-family="Arial,sans-serif" font-size="16" font-weight="700">Build a mock visitor counter</text>
+  <text x="126" y="510" fill="#69766e" font-family="Arial,sans-serif" font-size="12">P1  ·  Demo  ·  LONG  ·  in progress</text>
+  <text x="126" y="532" fill="#46534d" font-family="Arial,sans-serif" font-size="12">Use invented sample counts only.</text>
+  <rect x="70" y="558" width="900" height="74" rx="9" fill="#fff" filter="url(#shadow)"/>
+  <text x="91" y="587" fill="#245643" font-family="Arial,sans-serif" font-size="13" font-weight="700">T3</text>
+  <text x="126" y="588" fill="#17231d" font-family="Arial,sans-serif" font-size="16" font-weight="700">Review the made-up setup checklist</text>
+  <text x="126" y="612" fill="#69766e" font-family="Arial,sans-serif" font-size="12">P2  ·  Docs  ·  FAST  ·  waiting</text>
+  <rect x="70" y="642" width="900" height="74" rx="9" fill="#fff" opacity=".55"/>
+  <text x="91" y="671" fill="#69766e" font-family="Arial,sans-serif" font-size="13" font-weight="700">T4</text>
+  <text x="126" y="672" fill="#69766e" font-family="Arial,sans-serif" font-size="16" font-weight="700">Choose a sample accent color</text>
+  <text x="126" y="696" fill="#89938c" font-family="Arial,sans-serif" font-size="12">P3  ·  Demo  ·  FAST  ·  done</text>
+  <rect x="1000" y="319" width="370" height="397" rx="12" fill="#e7ede6"/>
+  <text x="1024" y="355" fill="#17231d" font-family="Arial,sans-serif" font-size="18" font-weight="700">Task attivi</text>
+  <text x="1024" y="397" fill="#69766e" font-family="Arial,sans-serif" font-size="13">WIP</text>
+  <rect x="1070" y="378" width="32" height="32" rx="6" fill="#fff"/><text x="1086" y="400" text-anchor="middle" fill="#245643" font-family="Arial,sans-serif" font-size="20" font-weight="700">−</text>
+  <text x="1114" y="402" fill="#245643" font-family="Arial,sans-serif" font-size="24" font-weight="700">2/3</text>
+  <rect x="1176" y="378" width="32" height="32" rx="6" fill="#fff"/><text x="1192" y="400" text-anchor="middle" fill="#245643" font-family="Arial,sans-serif" font-size="20" font-weight="700">+</text>
+  <text x="1024" y="432" fill="#69766e" font-family="Arial,sans-serif" font-size="13">2 task attivi</text>
+  <rect x="1024" y="450" width="322" height="64" rx="7" fill="#fff"/>
+  <text x="1040" y="476" fill="#17231d" font-family="Arial,sans-serif" font-size="13" font-weight="700">Build a mock visitor counter</text>
+  <text x="1040" y="497" fill="#69766e" font-family="Arial,sans-serif" font-size="11">T2 · in progress</text>
+  <rect x="1024" y="522" width="322" height="64" rx="7" fill="#fff"/>
+  <text x="1040" y="548" fill="#17231d" font-family="Arial,sans-serif" font-size="13" font-weight="700">Review the setup checklist</text>
+  <text x="1040" y="569" fill="#69766e" font-family="Arial,sans-serif" font-size="11">T3 · waiting</text>
+  <text x="70" y="833" fill="#69766e" font-family="Arial,sans-serif" font-size="12">Task Schedule Skill  ·  Local UI preview  ·  Fictional data</text>
+</svg>

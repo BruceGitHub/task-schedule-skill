@@ -184,6 +184,30 @@ def get_wip_limit(md: str) -> int:
     return int(match.group(1)) if match else 3
 
 
+def update_wip_limit(path: str, limit: int) -> int:
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 99:
+        raise ValueError("Il limite WIP deve essere un numero tra 1 e 99.")
+    md, tasks = load(path)
+    match = re.search(r"(?m)^(-\s*WIP limit:\s*)\d+([ \t]*(?:<!--.*?-->)?)[ \t]*$", md)
+    if match:
+        md = md[:match.start()] + match.group(1) + str(limit) + match.group(2) + md[match.end():]
+    else:
+        session = re.search(r"(?m)^## Session\s*$", md)
+        if not session:
+            raise ValueError("Sezione '## Session' non trovata nel piano.")
+        insert_at = session.end()
+        md = md[:insert_at] + f"\n- WIP limit: {limit}" + md[insert_at:]
+
+    current = get_current(md)
+    focus_id = current.get("focus_id")
+    focus = next((task for task in tasks if task["id"] == focus_id and task["status"] != "done"), None)
+    priorities = plan_config(md, tasks)["priorities"]
+    next_task = pick_after(tasks, focus_id, priorities) if focus else pick_next(tasks, priorities=priorities)
+    count, task_ids = wip_info(tasks)
+    write_plan(path, set_current(md, focus, next_task, count, limit, task_ids))
+    return limit
+
+
 def get_config_value(md: str, key: str, default: str) -> str:
     match = re.search(r"^\s*-\s*" + re.escape(key) + r":\s*(.*?)\s*$", md, re.IGNORECASE | re.MULTILINE)
     return match.group(1).strip() if match else default

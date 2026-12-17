@@ -74,9 +74,13 @@
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
       .active-sidebar { position: sticky; top: 150px; padding: 14px; background: #e8eee8; }
       .active-sidebar h2 { font-size: 17px; }
-      .wip-summary { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 12px; }
+      .wip-summary { display: flex; align-items: center; gap: 7px; margin: 8px 0 4px; }
+      .wip-label { color: var(--muted); font-size: 13px; }
       .wip-number { color: var(--green); font-size: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
-      .wip-caption { color: var(--muted); font-size: 13px; }
+      .wip-adjust { width: 28px; height: 28px; border: 0; background: white; color: var(--green); font: inherit; font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; }
+      .wip-adjust:hover:not(:disabled) { background: var(--green-light); }
+      .wip-adjust:disabled { opacity: .4; cursor: default; }
+      .wip-caption { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
       .active-task-list { display: grid; gap: 5px; }
       .active-task-link { display: grid; gap: 2px; padding: 7px 8px; background: white; color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
       .active-task-link:hover { background: var(--green-light); }
@@ -211,7 +215,13 @@
       </section>
       <aside class="active-sidebar" aria-labelledby="active-heading">
         <h2 id="active-heading">Task attivi</h2>
-        <div class="wip-summary"><strong class="wip-number" id="wip-number">—</strong><span class="wip-caption" id="wip-caption">WIP</span></div>
+        <div class="wip-summary">
+          <span class="wip-label">WIP</span>
+          <button class="wip-adjust" id="wip-decrease" type="button" aria-label="Riduci il limite WIP" title="Riduci il limite WIP">−</button>
+          <strong class="wip-number" id="wip-number">—</strong>
+          <button class="wip-adjust" id="wip-increase" type="button" aria-label="Aumenta il limite WIP" title="Aumenta il limite WIP">+</button>
+        </div>
+        <p class="wip-caption" id="wip-caption">Task attivi</p>
         <div class="active-task-list" id="active-task-list"></div>
       </aside>
       </div>
@@ -219,6 +229,7 @@
     <script>
       const byId = (id) => document.getElementById(id);
       let selectedTaskId = null;
+      let currentWipLimit = 3;
       let timerConfig = null;
       let timerState = null;
       let timerStorageKey = "";
@@ -371,8 +382,11 @@
       function render(state) {
         byId("message").textContent = "";
         byId("connection").textContent = "Connesso online";
+        currentWipLimit = state.wip_limit;
         byId("wip-number").textContent = `${state.wip}/${state.wip_limit}`;
         byId("wip-caption").textContent = `${state.active.length} task attivi`;
+        byId("wip-decrease").disabled = currentWipLimit <= 1;
+        byId("wip-increase").disabled = currentWipLimit >= 99;
         byId("task-count").textContent = `${state.tasks.length} task`;
         configureTimer(state);
         const planPath = state.plan_path || "";
@@ -629,6 +643,8 @@
       byId("go-task-button").addEventListener("click", () => goToTask());
       byId("copy-path-button").addEventListener("click", copyPlanPath);
       byId("open-plan-button").addEventListener("click", () => runAction("open_plan", null));
+      byId("wip-decrease").addEventListener("click", () => runAction("wip_limit", null, { wip_limit: currentWipLimit - 1 }));
+      byId("wip-increase").addEventListener("click", () => runAction("wip_limit", null, { wip_limit: currentWipLimit + 1 }));
       byId("new-plan-button").addEventListener("click", () => {
         const filename = window.prompt("Nome del nuovo piano (verrà creato accanto a quello attuale)", "plan-nuovo.md");
         if (filename === null) return;

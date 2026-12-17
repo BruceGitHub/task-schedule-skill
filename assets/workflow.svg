@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="title desc">
+  <title id="title">Task Schedule work loop</title>
+  <desc id="desc">A four-step loop: plan tasks, choose the next task, work or delegate, and review before updating the plan.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#739283"/></marker>
+  </defs>
+  <rect width="1200" height="330" rx="24" fill="#f2f3ee"/>
+  <path d="M 294 145 H 365 M 594 145 H 665 M 894 145 H 965" stroke="#739283" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M 1072 224 C 1072 288 125 288 125 224" fill="none" stroke="#739283" stroke-width="3" marker-end="url(#arrow)"/>
+  <g font-family="Arial,sans-serif">
+    <g transform="translate(55 66)">
+      <rect width="240" height="158" rx="16" fill="#fff" stroke="#d8dfd7"/>
+      <circle cx="36" cy="37" r="20" fill="#e3ece4"/><text x="36" y="43" text-anchor="middle" fill="#245643" font-size="17" font-weight="700">1</text>
+      <text x="26" y="88" fill="#17231d" font-size="20" font-weight="700">Plan</text>
+      <text x="26" y="116" fill="#69766e" font-size="14">Define tasks, priority,</text><text x="26" y="138" fill="#69766e" font-size="14">context, and WIP.</text>
+    </g>
+    <g transform="translate(355 66)">
+      <rect width="240" height="158" rx="16" fill="#fff" stroke="#d8dfd7"/>
+      <circle cx="36" cy="37" r="20" fill="#e3ece4"/><text x="36" y="43" text-anchor="middle" fill="#245643" font-size="17" font-weight="700">2</text>
+      <text x="26" y="88" fill="#17231d" font-size="20" font-weight="700">Choose next</text>
+      <text x="26" y="116" fill="#69766e" font-size="14">Follow the plan’s priority</text><text x="26" y="138" fill="#69766e" font-size="14">and status rotation.</text>
+    </g>
+    <g transform="translate(655 66)">
+      <rect width="240" height="158" rx="16" fill="#fff" stroke="#d8dfd7"/>
+      <circle cx="36" cy="37" r="20" fill="#e3ece4"/><text x="36" y="43" text-anchor="middle" fill="#245643" font-size="17" font-weight="700">3</text>
+      <text x="26" y="88" fill="#17231d" font-size="20" font-weight="700">Work or delegate</text>
+      <text x="26" y="116" fill="#69766e" font-size="14">Stay with FAST work;</text><text x="26" y="138" fill="#69766e" font-size="14">switch while LONG work runs.</text>
+    </g>
+    <g transform="translate(955 66)">
+      <rect width="190" height="158" rx="16" fill="#245643"/>
+      <circle cx="36" cy="37" r="20" fill="#dcebe0"/><text x="36" y="43" text-anchor="middle" fill="#245643" font-size="17" font-weight="700">4</text>
+      <text x="26" y="88" fill="#fff" font-size="20" font-weight="700">Review</text>
+      <text x="26" y="116" fill="#d3e2d9" font-size="14">Verify the result,</text><text x="26" y="138" fill="#d3e2d9" font-size="14">update, repeat.</text>
+    </g>
+    <text x="600" y="279" text-anchor="middle" fill="#557362" font-size="14" font-weight="700" letter-spacing="1">HUMAN ATTENTION SETS THE PACE</text>
+  </g>
+</svg>

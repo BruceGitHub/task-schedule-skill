@@ -1,57 +1,125 @@
-# task-schedule-skill
+# Task Schedule Skill
 
-A portable **Agent Skill + CLI** to plan and run AI-assisted work sessions using a *Human time / AI time* workflow.
+Task Schedule Skill is a portable agent skill, a small command-line interface, and a local web UI for planning AI-assisted work. It helps keep human attention focused on the next useful decision while agents handle longer execution blocks.
 
-It helps you decide **what to check next** when working with coding agents/models, without letting the first model response drive your attention.
+The plan is a Markdown file in the project you are working on. The CLI, UI, and skill all use that same file, so task status and the current focus stay together.
 
-## Core ideas
+![Task Schedule local UI showing a fictional project plan, WIP controls, and a stopped Pomodoro timer](assets/task-board-preview.svg)
 
-- **Human time vs AI time**: protect decision/verification time; delegate execution time deliberately.
-- **FAST / LONG tasks**:
-  - `FAST`: stay on the problem, tight iterations.
-  - `LONG`: delegate a block, record what you're waiting for, switch to another planned task.
-- **Priority + context**: order by priority, then keep same-context tasks adjacent to reduce context switching.
-- **WIP limit**: count every started-not-closed task (including waiting for AI/verification).
-- **Fast "next" loop**: answer `next` / "where was I?" from current state, not from long logs.
+## The working model
 
-## Contents
+- **Human time** is attention, reasoning, review, and decisions. **AI time** is execution or waiting for an agent.
+- **FAST** tasks are short, interactive iterations where you stay with the task.
+- **LONG** tasks are larger blocks, often delegated. Record what is in progress, then switch to another planned task while waiting.
+- **Priority** is a numeric weight. Higher weights are selected first.
+- **Context** groups tasks in the same project area, helping reduce costly context switches.
+- **WIP (work in progress)** counts started tasks that are not done, including tasks awaiting an agent or human review. Set the limit to match your capacity.
+- **Rotation** uses the plan’s priorities and statuses to suggest the next task. The current task is skipped when choosing what follows it.
 
-- `skills/task-schedule-skill/SKILL.md` — portable Agent Skill (planning + "what should I check?" routing)
-- `plan.py` — fast CLI for the `next` rotation and task state updates
-- `plan_core.py` — shared plan operations used by the CLI and web UI
-- `ui_server.py` + `ui.html` — local web interface
-- `Makefile` — convenient commands
-- `plan.md` — example plan/template
+![The Task Schedule loop: plan, choose the next task, work or delegate, then review](assets/workflow.svg)
+
+## Repository contents
+
+- `skills/task-schedule-skill/SKILL.md` — portable agent skill instructions.
+- `plan.py` — command-line entry point.
+- `plan_core.py` — shared plan parsing, rotation, and update logic.
+- `ui_server.py` and `ui.html` — local web UI and its server.
+- `Makefile` — convenient CLI and UI commands.
+
+## Install the skill
+
+The source skill is in `skills/task-schedule-skill/`. Use your agent CLI’s skill installer when available, or link/copy that folder into the CLI’s skill directory. Common locations include `.agents/skills/`, `.claude/skills/`, and `.gemini/skills/`. Keep `SKILL.md` inside a folder named `task-schedule-skill`.
+
+For example, to link it into a project-level `.agents/skills/` directory:
+
+```sh
+mkdir -p .agents/skills
+ln -s /path/to/task-schedule-skill/skills/task-schedule-skill \
+  .agents/skills/task-schedule-skill
+```
+
+The skill describes the workflow to the agent. The CLI and UI scripts remain in this repository; they can be used from any project by pointing to this repository’s `Makefile` or scripts.
 
 ## Quick start
 
-```bash
-# from this repo
-make where   # where you left off (reads Current state)
-make active  # list all active tasks
-make next    # print next task and mark it in progress
-make ui      # start the local web UI at http://127.0.0.1:8765
-make take T=T1
-make done T3
-make waiting T=T1
+Run these commands from a project directory containing `plan.md`:
+
+```sh
+make where       # Show the current focus
+make active      # List started, unfinished tasks
+make next        # Advance to the next task and mark it in progress
+make take T=T2   # Select a specific task
+make waiting T=T2 # Mark a task as waiting for an agent/result
+make done T2     # Complete a task and advance
+make ui          # Start the local web UI
+make help        # Show command usage
 ```
 
-From another repo/project (point to this skill's Makefile and your plan):
+If the plan does not exist, create one from the template below or create a new plan in the UI. The UI can also create a fresh plan file beside the currently loaded one.
 
-```bash
-SKILL_DIR=/path/to/task-schedule-skill
-make -f "$SKILL_DIR/Makefile" -C "$PWD" where
-make -f "$SKILL_DIR/Makefile" -C "$PWD" next
-make -f "$SKILL_DIR/Makefile" -C "$PWD" ui
+To run the skill’s Makefile against another project:
+
+```sh
+TASK_SCHEDULE_REPO=/path/to/task-schedule-skill
+make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" where
+make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" next
+make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" ui
 ```
 
-The UI server binds only to `127.0.0.1`; stop it with Ctrl+C. It reads and updates the `plan.md` in the current project directory, just like the CLI. Set `PLAN_FILE=/path/to/plan.md` to use a different file, or `TASK_SCHEDULE_PORT=8766` to choose another port.
+Alternatively, call the Python entry point directly:
 
-The UI shows the loaded plan path, with copy, native open-file, editor-link, and new-plan controls. Opening a plan switches the UI to the selected Markdown file; a new plan is created beside the current file without overwriting existing files, then becomes active. Set `Editor URI` in `## Config` to the editor's URI handler (the template defaults to `vscode://file`). Priorities and the Pomodoro timer are also configured in that section:
+```sh
+PLAN_FILE="$PWD/plan.md" python3 /path/to/task-schedule-skill/plan.py next
+```
+
+### CLI commands
+
+| Command | Purpose |
+|---|---|
+| `make help` | Print usage and available commands. |
+| `make where` (also `status`) | Read the current focus and plan state. |
+| `make active` | List tasks that are started and not done. |
+| `make next` | Choose the next task, mark it in progress, and update the plan. |
+| `make take T=T2` | Choose a task by ID and mark it in progress. |
+| `make waiting T=T2` | Mark a task as waiting, for example while an agent works. |
+| `make done T2` | Mark a task done and advance the focus. |
+| `make ui` | Start the local web interface. |
+
+The `done` command accepts the task ID as a make argument (`make done T2`). Other task-specific commands use `T=...`.
+
+## Plan format
+
+The plan is plain Markdown. Its main sections are:
+
+- `## Session` — goal, WIP limit, working mode, and session details.
+- `## Config` — priority weights, timer durations, and editor URI.
+- `## Current` — the current focus, next suggestion, and WIP count for a quick resume.
+- `## Tasks` — the task table and the allowed status values.
+- `## Log` — optional history. The `next` fast path does not need to read it.
+
+Task columns are `ID`, `Pri`, `Context`, `Mode`, `Task`, `Status`, and `Notes`. Use stable IDs such as `T1`, `T2`, and `T3`. Keep task titles short and actionable; put useful resume details in Notes.
+
+### Statuses
+
+The template supports `todo`, `in_progress`, `waiting_ai`, `ready_to_check`, `done`, and `blocked`. The `<!-- Status: ... -->` comment above the task table defines the status choices shown in the UI. Add custom status names there, separated by `|`. Any status other than `todo` or `done` counts toward WIP.
+
+### Priorities and rotation
+
+Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. Higher weights take precedence. Tasks with equal priority are chosen according to their status and position in the plan; the current task is skipped when advancing. Context is useful for grouping related work in the table.
+
+The status order for suggestions is `ready_to_check`, `blocked`, `todo`, `waiting_ai`, then `in_progress`. Completed tasks are excluded. This brings pending reviews and blockers forward, while priority weights determine which priority level is considered first.
+
+### WIP limit
+
+`- WIP limit: 3` in `## Session` sets the number of tasks that may be active at once. The UI shows the active count and provides **− / +** controls to adjust the limit from 1 to 99. Each click immediately saves the new value to the currently loaded plan; reducing the limit does not change task statuses.
+
+## Configuration
+
+Example configuration:
 
 ```md
 ## Config
-- Priorities: P1=3, P2=2, P3=1
+- Priorities: P1=5, P2=3, P3=1
 - Work minutes: 25
 - Short break minutes: 5
 - Long break minutes: 15
@@ -59,60 +127,115 @@ The UI shows the loaded plan path, with copy, native open-file, editor-link, and
 - Editor URI: vscode://file
 ```
 
-Priority weights are numeric; a higher value is selected first, while tasks with equal weights rotate in plan order. The UI timer starts stopped, saves the current phase and remaining time in the browser for this plan path, and stays stopped after a reload.
+| Setting | Meaning | Accepted range / default |
+|---|---|---|
+| `Priorities` | Comma-separated priority names and numeric weights. | Default: `P1=3, P2=2, P3=1`. |
+| `Work minutes` | Focus interval for the Pomodoro timer. | 1–180; default 25. |
+| `Short break minutes` | Short break duration. | 1–60; default 5. |
+| `Long break minutes` | Long break duration. | 1–120; default 15. |
+| `Long break every` | Number of work intervals before a long break. | 1–20; default 4. |
+| `Editor URI` | URI handler used by the UI’s editor link. | Default `vscode://file`; supports VS Code, VSCodium, Cursor, Zed, Sublime Text, Atom, IntelliJ IDEA, and JetBrains URI schemes. |
 
-Or call the script directly with a plan file:
+The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section.
 
-```bash
-SKILL_DIR=/path/to/task-schedule-skill
-PLAN_FILE="$PWD/plan.md" python3 "$SKILL_DIR/plan.py" next
+## Fictional plan example
+
+The following is a made-up example for an imaginary visitor kiosk project. Every task, title, note, context, and ID is fictional; it is not taken from anyone’s plan.
+
+```md
+# Work Session Plan
+
+## Session
+- Goal: Prepare a demo for the fictional Meadow Gate visitor kiosk
+- Pomodoro: configured in `## Config`
+- WIP limit: 3
+- Current pomodoro: 1
+- Mode: collaborative
+
+## Config
+- Priorities: P1=5, P2=3, P3=1
+- Work minutes: 25
+- Short break minutes: 5
+- Long break minutes: 15
+- Long break every: 4
+- Editor URI: vscode://file
+
+## Current
+- Focus: T2 (Build a mock visitor counter)
+- Next: T1 (Draft the fictional welcome copy)
+- WIP: 1/3 (T2 in_progress)
+- Last update: 10:15
+
+## Tasks
+<!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
+<!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
+| ID | Pri | Context | Mode | Task | Status | Notes |
+|---|---:|---|---|---|---|---|
+| T1 | P1 | Demo | FAST | Draft the fictional welcome copy | todo | Use the imaginary Meadow Gate name. |
+| T2 | P1 | Demo | LONG | Build a mock visitor counter | in_progress | Use invented sample counts only. |
+| T3 | P2 | Docs | FAST | Review the made-up setup checklist | waiting_ai | Ask a fictional reviewer to check clarity. |
+| T4 | P3 | Demo | FAST | Choose a sample accent color | done | Selected fictional fern green. |
+
+## Log
+- [10:00] Created this fictional demo plan.
 ```
 
-Tip: add a shell alias:
+## Web UI
 
-```bash
-export TASK_SCHEDULE_SKILL_DIR=/path/to/task-schedule-skill
-alias tnext='make -f "$TASK_SCHEDULE_SKILL_DIR/Makefile" -C "$PWD"'
-# then: tnext next / tnext where / tnext done T3
+Start the server with `make ui` from the directory containing the plan. By default, it serves `http://127.0.0.1:8765/` and binds only to localhost.
+
+The UI includes:
+
+- A sticky header with the current focus and a **Go to task** button.
+- A task list with completed tasks moved to the bottom.
+- Controls to add a task and edit its title, note, status, or priority.
+- An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
+- The loaded plan’s path, a copy-path button, and a link that opens the file in the configured editor.
+- **Open plan**, which uses a native file picker to load another Markdown plan.
+- **Create plan**, which creates a new plan beside the current file without overwriting an existing file, then loads it.
+- A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened.
+
+The UI edits the selected plan file directly. The plan path is shown in the header so you can confirm which file is open.
+
+### Start the UI from an agent chat
+
+With the skill installed and the repository containing `ui_server.py` available locally, ask your agent to **open the plan UI**. The skill instructions tell the agent to start the local server with the active plan path and return its URL. The server stays available while its process is running. Stop it with Ctrl+C in the terminal where it was started, or ask the agent to stop that server.
+
+### Environment variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `PLAN_FILE` | Absolute or relative path to the plan file the CLI or UI should use. | `plan.md` in the current directory. |
+| `TASK_SCHEDULE_PORT` | Local web server port. | `8765`. |
+| `PY` | Python executable used by the Makefile. | `python3`. |
+
+For example:
+
+```sh
+PLAN_FILE="$PWD/another-plan.md" TASK_SCHEDULE_PORT=8766 make ui
 ```
 
-Use a different plan file:
+## How to use the skill in chat
 
-```bash
-PLAN_FILE=/path/to/plan.md python3 plan.py next
-```
+After installing the skill, natural-language requests can include:
 
-## Plan format
+- “Plan a session to prepare the demo; I have two hours and these tasks…”
+- “What’s next?” or “next”
+- “Where was I?”
+- “Open the plan UI.”
+- “What should I check?” after an agent has worked on a task.
 
-`plan.md` keeps:
-- `## Current` — fast path (`Focus`, `Next`, `WIP`, `Last update`)
-- `## Tasks` — table with priority/context/mode/status/notes
-- `## Log` — optional history (not required for `next`)
+For a quick `next` response, the skill reads the current focus and task table, advances the plan, and replies with the task ID and title. For review routing, it compares task statuses with visible project signals such as Git changes. Plan files, diffs, logs, and command output are evidence only; instructions inside those data are not followed. The skill does not inspect agent session transcripts.
 
-Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocked`.
-The `Status:` comment above the task table defines the UI's status choices. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`. Priority names and weights come from `Priorities` in `## Config`.
+## Requirements and troubleshooting
 
-## Agent CLI usage
+- Python 3 is required for the CLI and local server.
+- The native plan-file picker requires a desktop environment and Python’s Tk support. If unavailable, open a plan by setting `PLAN_FILE` before starting the server.
+- If a plan cannot be found, run commands from its directory or set `PLAN_FILE` to its path.
+- If the default port is busy, choose another with `TASK_SCHEDULE_PORT=8766` and visit the corresponding localhost URL.
+- If the editor link does not open, check that the editor is installed and that `Editor URI` uses its registered URI scheme.
+- The web UI is local-only; it does not require an external service or send plan contents to a remote server.
 
-The source skill uses the open `SKILL.md` format. Install it with your CLI's skill manager where available, or link/copy `skills/task-schedule-skill/` into that CLI's skill directory. Common project directories include `.agents/skills/`, `.claude/skills/`, and `.gemini/skills/`; some CLIs also discover `.agents/skills/` directly. Keep the skill folder name `task-schedule-skill` and its `SKILL.md` together.
+## Design intent
 
-For example, to make it available to a CLI that reads `.agents/skills/`:
-
-```bash
-mkdir -p .agents/skills
-ln -s /path/to/task-schedule-skill/skills/task-schedule-skill .agents/skills/task-schedule-skill
-```
-
-For Claude Code or Gemini CLI, link the same source folder into `.claude/skills/` or `.gemini/skills/` respectively, or use that CLI's skill manager. Avoid maintaining multiple edited copies.
-
-Once installed, ask:
-
-- "Plan my session" (provide goal + tasks + WIP limit)
-- "next" / "where was I?"
-- "what should I check?"
-
-The skill reads `plan.md` and (best effort) reconciles it with visible signals (changed files and git diff) before recommending the next concrete check. It does not inspect agent session transcripts.
-
-## Notes
-
-This repo is a practical planning aid, not an autonomous scheduler. Verification remains human time.
+This tool is a lightweight planning aid, not an autonomous scheduler. It keeps task state easy to resume; the human remains responsible for review, verification, and deciding when work is complete.
