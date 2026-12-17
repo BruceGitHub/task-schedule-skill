@@ -14,7 +14,7 @@ The plan is a Markdown file in the project you are working on. The CLI, UI, and 
 - **Priority** is a numeric weight. Higher weights are selected first.
 - **Context** groups tasks in the same project area, helping reduce costly context switches.
 - **WIP (work in progress)** counts started tasks that are not done, including tasks awaiting an agent or human review. Set the limit to match your capacity.
-- **Rotation** uses the plan’s priorities and statuses to suggest the next task. The current task is skipped when choosing what follows it.
+- **Rotation** ranks tasks by priority, status, and plan order, then continues around that ranked cycle. This gives higher priorities earlier turns without letting one task block every other unfinished task.
 
 ![The Task Schedule loop: plan, choose the next task, work or delegate, then review](assets/workflow.svg)
 
@@ -105,9 +105,9 @@ The template supports `todo`, `in_progress`, `waiting_ai`, `ready_to_check`, `do
 
 ### Priorities and rotation
 
-Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. Higher weights take precedence. Tasks with equal priority are chosen according to their status and position in the plan; the current task is skipped when advancing. Context is useful for grouping related work in the table.
+Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. The rotation ranks tasks by higher priority first, then by status, then by their position in the plan. It advances from the current task through that ranked cycle and wraps around, skipping completed tasks. Each unfinished task gets a turn, so a high-priority task cannot permanently block lower-priority work. Context is useful for grouping related work in the table.
 
-The status order for suggestions is `ready_to_check`, `blocked`, `todo`, `waiting_ai`, then `in_progress`. Completed tasks are excluded. This brings pending reviews and blockers forward, while priority weights determine which priority level is considered first.
+Within each priority, the status order is `ready_to_check`, `blocked`, `todo`, `waiting_ai`, then `in_progress`. Completed tasks are skipped. Status and priority determine the ranked cycle; the current focus determines where the next step starts in that cycle.
 
 ### WIP limit
 

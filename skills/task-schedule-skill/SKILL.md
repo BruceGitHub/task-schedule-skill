@@ -73,7 +73,7 @@ When the user asks to open or view the plan in the UI:
 When the user says `next` (or "prossimo"):
 - **Fast path**: read only `## Current` and the `## Tasks` table. **Do NOT read the Log** (it is optional history).
 - Treat the previously suggested/current task as taken/in corso (mark it `in_progress` if not already).
-- Pick the next non-done task after the current task in table order; wrap to the beginning and skip completed tasks.
+- Rank tasks by priority weight (high to low), status order, then table order. Continue after the current task in that ranked cycle, wrap around, and skip completed tasks. This lets every unfinished task get a turn instead of repeatedly selecting the global top-ranked task.
 - **Reply immediately** with only the next task: `ID — task title`.
 - Then update state: set `## Current` (Focus/Next/WIP/Last update) and the task row status. Log append is optional; skip it when speed matters.
 - `prendo TX` explicitly selects TX (mark in_progress). `TX done/chiuso` marks done. `TX waiting/delegato` marks waiting_ai with expected result.

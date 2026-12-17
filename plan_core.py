@@ -275,21 +275,21 @@ def pick_next(tasks: list[dict[str, str]], current_id: str | None = None,
 
 def pick_after(tasks: list[dict[str, str]], focus_id: str | None,
                priorities: list[dict[str, int | str]] | None = None) -> dict[str, str] | None:
-    candidates = [task for task in tasks if task["status"] != "done"]
-    if not candidates:
+    if not tasks or all(task["status"] == "done" for task in tasks):
         return None
-    alternatives = [task for task in candidates if task["id"] != focus_id]
-    if alternatives:
-        candidates = alternatives
-    focus_index = next((index for index, task in enumerate(tasks) if task["id"] == focus_id), -1)
     weights = priority_weights(priorities or [dict(name=name, weight=weight) for name, weight in DEFAULT_PRIORITIES])
-    distances = {task["id"]: (index - focus_index) % len(tasks) or len(tasks)
-                 for index, task in enumerate(tasks)}
-    return min(candidates, key=lambda task: (
-        -weights.get(task.get("pri", ""), 0),
-        STATUS_ORDER.get(task["status"], 9),
-        distances[task["id"]],
+    ranked = sorted(enumerate(tasks), key=lambda entry: (
+        -weights.get(entry[1].get("pri", ""), 0),
+        STATUS_ORDER.get(entry[1]["status"], 9),
+        entry[0],
     ))
+    focus_index = next((index for index, (_, task) in enumerate(ranked)
+                        if task["id"] == focus_id), -1)
+    for distance in range(1, len(ranked) + 1):
+        task = ranked[(focus_index + distance) % len(ranked)][1]
+        if task["status"] != "done":
+            return task
+    return None
 
 
 def format_task(task: dict[str, str] | None) -> str:
