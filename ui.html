@@ -153,6 +153,7 @@
         <span class="plan-path-label">Piano</span>
         <span class="plan-path" id="plan-path" title=""></span>
         <button class="action path-action" id="copy-path-button" type="button">Copia percorso</button>
+        <button class="action path-action" id="open-plan-button" type="button">Apri piano</button>
         <a class="action path-action" id="open-plan-link" href="#" target="_blank" rel="noopener">Apri nell'editor</a>
         <button class="action path-action" id="new-plan-button" type="button">Crea piano nuovo</button>
         <span class="path-feedback" id="path-feedback" role="status" aria-live="polite"></span>
@@ -627,6 +628,7 @@
       byId("next-button").addEventListener("click", () => runAction("next"));
       byId("go-task-button").addEventListener("click", () => goToTask());
       byId("copy-path-button").addEventListener("click", copyPlanPath);
+      byId("open-plan-button").addEventListener("click", () => runAction("open_plan", null));
       byId("new-plan-button").addEventListener("click", () => {
         const filename = window.prompt("Nome del nuovo piano (verrà creato accanto a quello attuale)", "plan-nuovo.md");
         if (filename === null) return;

@@ -47,7 +47,7 @@ make -f "$SKILL_DIR/Makefile" -C "$PWD" ui
 
 The UI server binds only to `127.0.0.1`; stop it with Ctrl+C. It reads and updates the `plan.md` in the current project directory, just like the CLI. Set `PLAN_FILE=/path/to/plan.md` to use a different file, or `TASK_SCHEDULE_PORT=8766` to choose another port.
 
-The UI shows the loaded plan path, with copy, editor-link, and new-plan controls. A new plan is created beside the current file without overwriting existing files, then becomes the active plan. Set `Editor URI` in `## Config` to the editor's URI handler (the template defaults to `vscode://file`). Priorities and the Pomodoro timer are also configured in that section:
+The UI shows the loaded plan path, with copy, native open-file, editor-link, and new-plan controls. Opening a plan switches the UI to the selected Markdown file; a new plan is created beside the current file without overwriting existing files, then becomes active. Set `Editor URI` in `## Config` to the editor's URI handler (the template defaults to `vscode://file`). Priorities and the Pomodoro timer are also configured in that section:
 
 ```md
 ## Config

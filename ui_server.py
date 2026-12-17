@@ -16,6 +16,40 @@ HOST = "127.0.0.1"
 PORT = int(os.environ.get("TASK_SCHEDULE_PORT", "8765"))
 
 
+def choose_plan_file(current_path: str) -> str | None:
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+    except ImportError as error:
+        raise ValueError("Tkinter non è disponibile per aprire il selettore file nativo.") from error
+
+    root = None
+    try:
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            root.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        selected = filedialog.askopenfilename(
+            parent=root,
+            title="Apri piano di lavoro",
+            initialdir=os.path.dirname(os.path.abspath(current_path)),
+            filetypes=(("Piani Markdown", "*.md"), ("Tutti i file", "*")),
+        )
+    except tk.TclError as error:
+        raise ValueError(f"Selettore file non disponibile: {error}") from error
+    finally:
+        if root is not None:
+            root.destroy()
+    if not selected:
+        return None
+    if Path(selected).suffix.lower() != ".md":
+        raise ValueError("Seleziona un file Markdown (.md).")
+    core.read_plan(selected)
+    return os.path.abspath(selected)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TaskScheduleUI/1.0"
 
@@ -115,6 +149,10 @@ class Handler(BaseHTTPRequestHandler):
                 core.update_status(PLAN, task_id, str(data.get("status", "")))
             elif action == "priority":
                 core.update_priority(PLAN, task_id, str(data.get("priority", "")))
+            elif action == "open_plan":
+                selected_plan = choose_plan_file(PLAN)
+                if selected_plan:
+                    PLAN = selected_plan
             elif action == "create_plan":
                 PLAN = core.create_plan(PLAN, str(data.get("filename", "")))
             else:

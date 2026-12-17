@@ -26,6 +26,15 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - `## Config` defines numeric priority weights and Pomodoro durations. Higher priority weights are selected first; the UI reads these values from the same plan.
 - When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
 
+### Open the local UI from chat
+
+When the user asks to open or view the plan in the UI:
+
+1. Locate the repository root containing `ui_server.py` and `Makefile`. If this UI server is not present in the skill installation, explain that the UI server component is unavailable there.
+2. Start the server as a persistent local process, using the active plan's absolute path: `PLAN_FILE="/absolute/path/to/plan.md" python3 "/path/to/task-schedule-skill/ui_server.py"`. Leave it running while the user works; do not start a duplicate if the selected port is already serving this plan.
+3. Give the user the local URL printed by the server (`http://127.0.0.1:8765/` by default). Open it with an available local browser tool when possible; otherwise provide the link so the user can open it.
+4. Keep the server bound to localhost. Stop it only when the user asks or when the agent session ends.
+
 ### Template
 
 ```md
