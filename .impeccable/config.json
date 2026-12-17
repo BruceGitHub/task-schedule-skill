@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-17T19:59:21.446Z",
+        "reason": "user confirmed they want to keep the current Inter font while limiting the requested UI changes to left alignment and compact spacing"
+      }
+    ]
+  }
+}

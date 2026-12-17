@@ -47,6 +47,20 @@ make -f "$SKILL_DIR/Makefile" -C "$PWD" ui
 
 The UI server binds only to `127.0.0.1`; stop it with Ctrl+C. It reads and updates the `plan.md` in the current project directory, just like the CLI. Set `PLAN_FILE=/path/to/plan.md` to use a different file, or `TASK_SCHEDULE_PORT=8766` to choose another port.
 
+The UI shows the loaded plan path, with copy, editor-link, and new-plan controls. A new plan is created beside the current file without overwriting existing files, then becomes the active plan. Set `Editor URI` in `## Config` to the editor's URI handler (the template defaults to `vscode://file`). Priorities and the Pomodoro timer are also configured in that section:
+
+```md
+## Config
+- Priorities: P1=3, P2=2, P3=1
+- Work minutes: 25
+- Short break minutes: 5
+- Long break minutes: 15
+- Long break every: 4
+- Editor URI: vscode://file
+```
+
+Priority weights are numeric; a higher value is selected first, while tasks with equal weights rotate in plan order. The UI timer starts stopped, saves the current phase and remaining time in the browser for this plan path, and stays stopped after a reload.
+
 Or call the script directly with a plan file:
 
 ```bash
@@ -76,7 +90,7 @@ PLAN_FILE=/path/to/plan.md python3 plan.py next
 - `## Log` — optional history (not required for `next`)
 
 Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocked`.
-The `Status:` comment above the task table defines the UI's status choices. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
+The `Status:` comment above the task table defines the UI's status choices. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`. Priority names and weights come from `Priorities` in `## Config`.
 
 ## Agent CLI usage
 

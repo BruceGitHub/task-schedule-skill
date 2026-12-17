@@ -23,25 +23,33 @@
       * { box-sizing: border-box; }
       body { margin: 0; min-width: 320px; }
       button { font: inherit; }
-      .shell { max-width: 1080px; margin: 0 auto; padding: 38px 28px 64px; }
-      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 32px; }
-      .brand { display: flex; align-items: center; gap: 12px; }
+      .shell { width: 100%; margin: 0; padding: 20px 24px 32px; }
+      header { display: flex; align-items: flex-start; margin-bottom: 18px; }
+      .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
       .brand-mark { width: 32px; height: 32px; flex: none; color: var(--green); }
-      h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; letter-spacing: -0.045em; }
-      .intro { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
-      .connection { color: var(--muted); font-size: 13px; white-space: nowrap; padding-top: 9px; }
-      .connection::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4a9b70; margin-right: 8px; }
-      .overview { position: sticky; top: 12px; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) 220px; background: var(--green); color: white; margin-bottom: 42px; }
-      .focus { padding: 28px 30px 30px; min-height: 198px; display: flex; flex-direction: column; align-items: flex-start; }
-      .section-label { margin: 0 0 13px; color: #c4dbcf; font-size: 13px; }
-      .focus-title { margin: 0 0 9px; font-size: clamp(22px, 3vw, 29px); line-height: 1.15; letter-spacing: -0.025em; }
-      .focus-detail { margin: 0 0 22px; color: #d6e5dc; font-size: 14px; }
-      .focus-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+      h1 { margin: 0; font-size: clamp(30px, 4vw, 40px); line-height: 1.05; letter-spacing: -0.04em; }
+      .connection { display: inline-flex; align-items: center; color: var(--muted); font-size: 11px; white-space: nowrap; }
+      .connection::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4a9b70; margin-right: 6px; }
+      .plan-pathbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+      .plan-path-label { color: var(--ink); font-weight: 650; }
+      .plan-path { min-width: 180px; max-width: min(620px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .path-action { padding: 5px 8px; text-decoration: none; }
+      .path-feedback { color: var(--green); font-size: 12px; }
+      .overview { position: sticky; top: 0; align-self: start; z-index: 20; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 200px; background: var(--green); color: white; margin-bottom: 16px; }
+      .focus { padding: 15px 18px; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+      .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
+      .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
+      .focus-detail { margin: 0 0 10px; color: #d6e5dc; font-size: 13px; }
+      .focus-actions { display: flex; flex-wrap: wrap; gap: 7px; }
       .focus-actions button { margin: 0; }
-      .meter { border-left: 1px solid #477764; padding: 28px; display: flex; flex-direction: column; justify-content: center; }
-      .meter strong { font-size: 42px; line-height: 1; letter-spacing: -0.05em; font-weight: 600; }
-      .meter span { margin-top: 8px; color: #d6e5dc; font-size: 14px; }
-      .meter small { margin-top: 18px; color: #c4dbcf; font-size: 12px; }
+      .timer { border-left: 1px solid #477764; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+      .timer-display { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .timer-phase { color: #d6e5dc; font-size: 12px; }
+      .timer-countdown { font-size: 27px; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+      .timer-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+      .timer-controls button { border: 0; padding: 5px 8px; background: #d6e5dc; color: var(--green); font: inherit; font-size: 12px; cursor: pointer; }
+      .timer-controls button:hover { background: white; }
+      .timer-controls button:disabled { opacity: .48; cursor: default; }
       .primary, .action { border: 0; cursor: pointer; transition: background .15s ease, color .15s ease; }
       .primary { padding: 11px 16px; background: #f5faf6; color: var(--green); font-weight: 650; }
       .primary:hover { background: white; }
@@ -51,62 +59,79 @@
       .secondary svg { width: 16px; height: 16px; flex: none; }
       .secondary:hover { background: white; }
       .secondary:disabled { opacity: .5; cursor: wait; }
-      .list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 13px; }
+      .content-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; }
+      .list-head { display: flex; justify-content: flex-start; align-items: baseline; gap: 12px; margin-bottom: 8px; }
       h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
       .count { color: var(--muted); font-size: 13px; }
-      .message { min-height: 21px; margin: 0 0 10px; color: #9a3d32; font-size: 14px; }
-      .task-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(100px, .7fr) minmax(140px, 1fr) minmax(110px, .7fr) auto; gap: 9px; padding: 16px; margin-bottom: 14px; background: var(--paper); }
+      .message { min-height: 18px; margin: 0 0 6px; color: #9a3d32; font-size: 13px; }
+      .task-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(100px, .7fr) minmax(140px, 1fr) minmax(110px, .7fr); grid-template-areas: "task pri ctx mode" "add . . ."; gap: 8px; padding: 10px; margin-bottom: 10px; background: var(--paper); }
+      .task-form label:nth-child(1) { grid-area: task; }
+      .task-form label:nth-child(2) { grid-area: pri; }
+      .task-form label:nth-child(3) { grid-area: ctx; }
+      .task-form label:nth-child(4) { grid-area: mode; }
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
-      .task-form button { align-self: end; min-height: 38px; padding: 8px 13px; }
-      .task-list { display: grid; gap: 8px; }
-      .task { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 250px); gap: 20px; align-items: start; padding: 17px 19px; background: var(--paper); }
+      .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
+      .active-sidebar { position: sticky; top: 150px; padding: 14px; background: #e8eee8; }
+      .active-sidebar h2 { font-size: 17px; }
+      .wip-summary { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 12px; }
+      .wip-number { color: var(--green); font-size: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .wip-caption { color: var(--muted); font-size: 13px; }
+      .active-task-list { display: grid; gap: 5px; }
+      .active-task-link { display: grid; gap: 2px; padding: 7px 8px; background: white; color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+      .active-task-link:hover { background: var(--green-light); }
+      .active-task-name { font-size: 14px; font-weight: 650; line-height: 1.3; }
+      .active-task-meta { color: var(--muted); font-size: 12px; }
+      .active-empty { margin: 0; color: var(--muted); font-size: 13px; }
+      .task-list { display: grid; gap: 6px; }
+      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: 145px; }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
       .task-id { color: var(--green); font-size: 13px; font-weight: 700; }
       .task-title { margin: 0; font-size: 16px; font-weight: 620; line-height: 1.35; }
       .edit-title { padding: 5px 8px; font-size: 12px; }
-      .task-title-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 8px 0 0 34px; }
+      .task-title-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 5px 0 0 34px; }
       .task-title-editor input { min-width: 0; border: 1px solid var(--line); padding: 8px 10px; color: var(--ink); font: inherit; font-size: 14px; }
       .task-title-editor-actions { display: flex; gap: 7px; }
-      .task-meta { margin: 7px 0 0 34px; color: var(--muted); font-size: 13px; }
-      .task-note { margin: 6px 0 0 34px; color: #46534d; font-size: 13px; white-space: pre-wrap; }
-      .task-note-editor { display: grid; gap: 8px; margin-top: 10px; max-width: 700px; }
+      .task-meta { margin: 4px 0 0 34px; color: var(--muted); font-size: 12px; }
+      .task-note { margin: 3px 0 0 34px; color: #46534d; font-size: 12px; white-space: pre-wrap; }
+      .task-note-editor { display: grid; gap: 6px; margin-top: 7px; max-width: 700px; }
       .task-note-editor textarea { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--line); padding: 9px 10px; color: var(--ink); font: inherit; font-size: 14px; }
       .task-note-editor-actions { display: flex; gap: 7px; }
-      .task-tools { display: grid; gap: 8px; justify-items: stretch; }
-      .task-controls { display: grid; gap: 7px; }
+      .task-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; justify-items: start; }
+      .task-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
       .task-edit-actions, .task-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-      .task-edit-actions { justify-content: flex-end; }
-      .task-actions { justify-content: flex-end; }
+      .task-edit-actions { justify-content: flex-start; }
+      .task-actions { justify-content: flex-start; }
       .action { padding: 8px 10px; background: #edf1ed; color: #34443c; font-size: 13px; }
       .action:hover { background: #e0e8e1; }
       .action.complete { background: var(--green-light); color: var(--green); }
       .action.complete:hover { background: #d2e5d8; }
-      .status-select { border: 0; padding: 5px 8px; background: #edf1ed; color: #34443c; font: inherit; font-size: 12px; cursor: pointer; }
+      .status-select, .priority-select { border: 0; padding: 6px 8px; background: #edf1ed; color: #34443c; font: inherit; font-size: 12px; cursor: pointer; }
       .empty { padding: 30px 20px; background: var(--paper); color: var(--muted); }
-      button:focus-visible, .status-select:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
-      @media (max-width: 860px) {
-        .task-form { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2fr) minmax(0, .8fr); }
-        .task-form button { grid-column: 1 / -1; }
+      button:focus-visible, a:focus-visible, .status-select:focus-visible, .priority-select:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
+      @media (max-width: 1020px) {
+        .content-layout { grid-template-columns: 1fr; }
+        .active-sidebar { position: static; order: -1; }
+        .active-task-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+        .task-form { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2fr) minmax(0, .8fr); grid-template-areas: "task task pri pri" "ctx ctx mode mode" "add add add add"; }
       }
       @media (max-width: 680px) {
-        .shell { padding: 26px 16px 42px; }
-        header { flex-direction: column; gap: 10px; margin-bottom: 25px; }
-        .overview { grid-template-columns: 1fr; margin-bottom: 32px; }
-        .focus { min-height: 190px; padding: 23px; }
-        .meter { border-left: 0; border-top: 1px solid #477764; padding: 19px 23px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 12px; }
-        .meter strong { font-size: 32px; }
-        .meter span { margin: 0; }
-        .meter small { grid-column: 1 / -1; margin-top: 9px; }
-        .task { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
+        .shell { padding: 14px 12px 24px; }
+        header { margin-bottom: 12px; }
+        .brand { gap: 5px 9px; }
+        .overview { grid-template-columns: 1fr; margin-bottom: 14px; }
+        .focus { min-height: 0; padding: 12px; }
+        .timer { border-left: 0; border-top: 1px solid #477764; padding: 9px 12px; flex-direction: row; align-items: center; justify-content: space-between; }
+        .timer-countdown { font-size: 23px; }
+        .timer-display { justify-content: flex-start; }
+        .plan-path { max-width: calc(100vw - 120px); }
+        .task { grid-template-columns: 1fr; gap: 8px; padding: 10px 12px; }
         .task-tools { justify-items: start; }
         .task-edit-actions, .task-actions { justify-content: flex-start; }
         .task-title-editor, .task-meta, .task-note { margin-left: 0; }
-        .task-form { grid-template-columns: 1fr 1fr; }
-        .task-form label:first-child, .task-form label:nth-child(3) { grid-column: 1 / -1; }
-        .task-form button { grid-column: 1 / -1; }
+        .task-form { grid-template-columns: 1fr 1fr; grid-template-areas: "task task" "pri mode" "ctx ctx" "add add"; }
       }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
     </style>
@@ -114,18 +139,24 @@
   <body>
     <main class="shell">
       <header>
-        <div>
-          <div class="brand">
-            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="3" width="16" height="18" rx="2" />
-              <path d="m8 9 1.5 1.5L12 8m1 2h3m-8 5 1.5 1.5L12 13m1 2h3" />
-            </svg>
-            <h1>Piano di lavoro</h1>
-          </div>
-          <p class="intro">Scegli il prossimo passo e tieni sotto controllo le attività aperte.</p>
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="m8 9 1.5 1.5L12 8m1 2h3m-8 5 1.5 1.5L12 13m1 2h3" />
+          </svg>
+          <h1>Piano di lavoro</h1>
+          <span class="connection" id="connection">Connesso online</span>
         </div>
-        <div class="connection" id="connection">Connessione locale</div>
       </header>
+
+      <div class="plan-pathbar" aria-label="File del piano caricato">
+        <span class="plan-path-label">Piano</span>
+        <span class="plan-path" id="plan-path" title=""></span>
+        <button class="action path-action" id="copy-path-button" type="button">Copia percorso</button>
+        <a class="action path-action" id="open-plan-link" href="#" target="_blank" rel="noopener">Apri nell'editor</a>
+        <button class="action path-action" id="new-plan-button" type="button">Crea piano nuovo</button>
+        <span class="path-feedback" id="path-feedback" role="status" aria-live="polite"></span>
+      </div>
 
       <section class="overview" aria-label="Riepilogo sessione">
         <div class="focus">
@@ -140,13 +171,20 @@
             <button class="primary" id="next-button" type="button">Scegli il prossimo task</button>
           </div>
         </div>
-        <div class="meter">
-          <strong id="wip-number">—</strong>
-          <span>task attivi</span>
-          <small id="wip-detail"></small>
+        <div class="timer" aria-label="Timer Pomodoro">
+          <div class="timer-display">
+            <span class="timer-phase" id="timer-phase">Lavoro</span>
+            <strong class="timer-countdown" id="timer-countdown" role="timer">25:00</strong>
+          </div>
+          <div class="timer-controls">
+            <button id="timer-start" type="button" disabled>Avvia</button>
+            <button id="timer-stop" type="button" disabled>Stop</button>
+            <button id="timer-reset" type="button" disabled>Reset</button>
+          </div>
         </div>
       </section>
 
+      <div class="content-layout">
       <section aria-labelledby="tasks-heading">
         <div class="list-head">
           <h2 id="tasks-heading">Tutti i task</h2>
@@ -158,7 +196,7 @@
             <input name="task" maxlength="200" required placeholder="Cosa vuoi fare?" />
           </label>
           <label>Priorità
-            <select name="pri"><option>P1</option><option selected>P2</option><option>P3</option></select>
+            <select name="pri" id="new-task-priority"></select>
           </label>
           <label>Contesto
             <input name="ctx" maxlength="80" required placeholder="es. documentazione" />
@@ -170,10 +208,20 @@
         </form>
         <div class="task-list" id="task-list"></div>
       </section>
+      <aside class="active-sidebar" aria-labelledby="active-heading">
+        <h2 id="active-heading">Task attivi</h2>
+        <div class="wip-summary"><strong class="wip-number" id="wip-number">—</strong><span class="wip-caption" id="wip-caption">WIP</span></div>
+        <div class="active-task-list" id="active-task-list"></div>
+      </aside>
+      </div>
     </main>
     <script>
       const byId = (id) => document.getElementById(id);
       let selectedTaskId = null;
+      let timerConfig = null;
+      let timerState = null;
+      let timerStorageKey = "";
+      let timerConfigKey = "";
       const labels = {
         todo: "Da fare", in_progress: "In corso", waiting_ai: "In attesa",
         ready_to_check: "Da verificare", blocked: "Bloccato", done: "Completato"
@@ -204,12 +252,169 @@
         row.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       }
 
+      function phaseDuration(phase) {
+        const minutes = phase === "short" ? timerConfig.short_break_minutes
+          : phase === "long" ? timerConfig.long_break_minutes : timerConfig.work_minutes;
+        return minutes * 60 * 1000;
+      }
+
+      function timerRemaining() {
+        if (timerState.running) return Math.max(0, timerState.deadline - Date.now());
+        return Math.max(0, timerState.remainingMs);
+      }
+
+      function persistTimer() {
+        if (!timerState || !timerStorageKey) return;
+        try {
+          localStorage.setItem(timerStorageKey, JSON.stringify({
+            config: timerConfigKey,
+            phase: timerState.phase,
+            remainingMs: timerRemaining(),
+            completed: timerState.completed
+          }));
+        } catch (_error) { /* Timer still works if browser storage is unavailable. */ }
+      }
+
+      function paintTimer() {
+        if (!timerState) return;
+        const seconds = Math.ceil(timerRemaining() / 1000);
+        const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const secondsText = String(seconds % 60).padStart(2, "0");
+        const phaseNames = { work: "Lavoro", short: "Pausa", long: "Pausa lunga" };
+        byId("timer-phase").textContent = timerState.phase === "work"
+          ? `${phaseNames.work} · ${timerState.completed % timerConfig.long_break_every}/${timerConfig.long_break_every}`
+          : phaseNames[timerState.phase];
+        byId("timer-countdown").textContent = `${minutesText}:${secondsText}`;
+        byId("timer-start").disabled = timerState.running;
+        byId("timer-start").textContent = timerState.remainingMs < phaseDuration(timerState.phase) ? "Riprendi" : "Avvia";
+        byId("timer-stop").disabled = !timerState.running;
+        byId("timer-reset").disabled = false;
+      }
+
+      function advanceTimerPhase() {
+        if (timerState.phase === "work") {
+          timerState.completed += 1;
+          timerState.phase = timerState.completed % timerConfig.long_break_every === 0 ? "long" : "short";
+        } else {
+          timerState.phase = "work";
+        }
+        timerState.running = false;
+        timerState.deadline = 0;
+        timerState.remainingMs = phaseDuration(timerState.phase);
+        persistTimer();
+        paintTimer();
+      }
+
+      function tickTimer() {
+        if (!timerState?.running) return;
+        if (timerRemaining() <= 0) {
+          timerState.remainingMs = 0;
+          advanceTimerPhase();
+          return;
+        }
+        paintTimer();
+        persistTimer();
+      }
+
+      function configureTimer(state) {
+        const config = {
+          work_minutes: state.work_minutes || 25,
+          short_break_minutes: state.short_break_minutes || 5,
+          long_break_minutes: state.long_break_minutes || 15,
+          long_break_every: state.long_break_every || 4
+        };
+        const configKey = JSON.stringify(config);
+        const storageKey = `task-schedule-timer:${state.plan_path || "default"}`;
+        if (timerState && timerConfigKey === configKey && timerStorageKey === storageKey) return;
+        timerConfig = config;
+        timerConfigKey = configKey;
+        timerStorageKey = storageKey;
+        timerState = { phase: "work", remainingMs: phaseDuration("work"), running: false, deadline: 0, completed: 0 };
+        try {
+          const saved = JSON.parse(localStorage.getItem(timerStorageKey) || "null");
+          if (saved && saved.config === configKey && ["work", "short", "long"].includes(saved.phase)) {
+            timerState.phase = saved.phase;
+            timerState.remainingMs = Number.isFinite(saved.remainingMs) ? Math.min(phaseDuration(saved.phase), Math.max(0, saved.remainingMs)) : phaseDuration(saved.phase);
+            timerState.completed = Number.isInteger(saved.completed) && saved.completed >= 0 ? saved.completed : 0;
+          }
+        } catch (_error) { /* Start with a stopped timer when storage is empty or invalid. */ }
+        paintTimer();
+        if (!window.taskScheduleTimerInterval) {
+          window.taskScheduleTimerInterval = window.setInterval(tickTimer, 1000);
+        }
+      }
+
+      async function copyPlanPath() {
+        const path = byId("plan-path").textContent;
+        let copied = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(path);
+            copied = true;
+          }
+        } catch (_error) { /* Try the local fallback below. */ }
+        if (!copied) {
+          const input = document.createElement("textarea");
+          input.value = path;
+          input.style.position = "fixed";
+          input.style.opacity = "0";
+          document.body.append(input);
+          input.select();
+          try { copied = document.execCommand("copy"); }
+          catch (_error) { copied = false; }
+          input.remove();
+        }
+        byId("path-feedback").textContent = copied ? "Percorso copiato" : "Copia non riuscita";
+      }
+
       function render(state) {
         byId("message").textContent = "";
-        byId("connection").textContent = "Connesso al piano locale";
+        byId("connection").textContent = "Connesso online";
         byId("wip-number").textContent = `${state.wip}/${state.wip_limit}`;
-        byId("wip-detail").textContent = state.wip_tasks === "none" ? "Nessuna attività aperta" : state.wip_tasks;
+        byId("wip-caption").textContent = `${state.active.length} task attivi`;
         byId("task-count").textContent = `${state.tasks.length} task`;
+        configureTimer(state);
+        const planPath = state.plan_path || "";
+        byId("plan-path").textContent = planPath;
+        byId("plan-path").title = planPath;
+        const encodedPlanPath = planPath.split("/").map(encodeURIComponent).join("/");
+        byId("open-plan-link").href = `${state.editor_uri || "vscode://file"}${encodedPlanPath}`;
+
+        const priorityList = state.priorities || [{ name: "P1", weight: 3 }, { name: "P2", weight: 2 }, { name: "P3", weight: 1 }];
+        const newPriority = byId("new-task-priority");
+        const newPriorityValue = newPriority.value;
+        newPriority.replaceChildren();
+        for (const priority of priorityList) {
+          const option = document.createElement("option");
+          option.value = priority.name;
+          option.textContent = `${priority.name} · ${priority.weight}`;
+          newPriority.append(option);
+        }
+        if (priorityList.some((priority) => priority.name === newPriorityValue)) {
+          newPriority.value = newPriorityValue;
+        } else if (priorityList.some((priority) => priority.name === "P2")) {
+          newPriority.value = "P2";
+        }
+
+        const activeList = byId("active-task-list");
+        activeList.replaceChildren();
+        if (!state.active.length) {
+          addText(activeList, "p", "active-empty", "Nessun task avviato");
+        } else {
+          for (const task of state.active) {
+            const link = document.createElement("a");
+            link.className = "active-task-link";
+            link.href = `#task-${task.id}`;
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              goToTask(task.id);
+            });
+            addText(link, "span", "active-task-name", `${task.id} · ${task.task}`);
+            const weight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
+            addText(link, "span", "active-task-meta", `${task.pri} · ${weight} · ${labels[task.status] || task.status}`);
+            activeList.append(link);
+          }
+        }
 
         const focus = state.tasks.find((task) => task.id === state.focus_id && task.status !== "done");
         const next = state.tasks.find((task) => task.id === state.next_id && task.status !== "done");
@@ -217,7 +422,8 @@
         selectedTaskId = selected ? selected.id : null;
         byId("focus-label").textContent = focus ? "Focus attuale" : "Prossimo task";
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
-        byId("focus-detail").textContent = selected ? `${selected.pri} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
+        const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
+        byId("focus-detail").textContent = selected ? `${selected.pri} · ${selectedWeight} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
         byId("next-button").disabled = state.tasks.every((task) => task.status === "done");
         byId("go-task-button").disabled = !selectedTaskId;
 
@@ -292,8 +498,26 @@
           }
           statusSelect.value = task.status;
           statusSelect.addEventListener("change", () => runAction("status", task.id, { status: statusSelect.value }));
+          const prioritySelect = document.createElement("select");
+          prioritySelect.className = "priority-select";
+          prioritySelect.setAttribute("aria-label", `Priorità di ${task.id}`);
+          for (const priority of priorityList) {
+            const option = document.createElement("option");
+            option.value = priority.name;
+            option.textContent = `${priority.name} · ${priority.weight}`;
+            prioritySelect.append(option);
+          }
+          if (!priorityList.some((priority) => priority.name === task.pri)) {
+            const option = document.createElement("option");
+            option.value = task.pri;
+            option.textContent = task.pri;
+            prioritySelect.append(option);
+          }
+          prioritySelect.value = task.pri;
+          prioritySelect.addEventListener("change", () => runAction("priority", task.id, { priority: prioritySelect.value }));
           main.append(line);
-          addText(main, "p", "task-meta", `${task.pri} · ${task.ctx} · ${task.mode}`);
+          const taskWeight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
+          addText(main, "p", "task-meta", `${task.pri} · ${taskWeight} · ${task.ctx} · ${task.mode}`);
           if (task.notes && task.notes !== "-") {
             const note = document.createElement("p");
             note.className = "task-note";
@@ -346,7 +570,7 @@
           const editActions = document.createElement("div");
           editActions.className = "task-edit-actions";
           editActions.append(editTitle, editNote);
-          controls.append(statusSelect, editActions);
+          controls.append(prioritySelect, statusSelect, editActions);
           tools.append(controls);
           const actions = document.createElement("div");
           actions.className = "task-actions";
@@ -387,6 +611,9 @@
           render(data);
           if (action === "add") {
             byId("task-form").reset();
+            const defaultPriority = byId("new-task-priority");
+            defaultPriority.value = [...defaultPriority.options].some((option) => option.value === "P2")
+              ? "P2" : defaultPriority.options[0]?.value || "";
             byId("task-form").querySelector('[name="task"]').focus();
           }
           if (action === "next" && data.focus_id) {
@@ -399,6 +626,33 @@
 
       byId("next-button").addEventListener("click", () => runAction("next"));
       byId("go-task-button").addEventListener("click", () => goToTask());
+      byId("copy-path-button").addEventListener("click", copyPlanPath);
+      byId("new-plan-button").addEventListener("click", () => {
+        const filename = window.prompt("Nome del nuovo piano (verrà creato accanto a quello attuale)", "plan-nuovo.md");
+        if (filename === null) return;
+        runAction("create_plan", null, { filename });
+      });
+      byId("timer-start").addEventListener("click", () => {
+        if (timerRemaining() <= 0) timerState.remainingMs = phaseDuration(timerState.phase);
+        timerState.running = true;
+        timerState.deadline = Date.now() + timerState.remainingMs;
+        paintTimer();
+        persistTimer();
+      });
+      byId("timer-stop").addEventListener("click", () => {
+        timerState.remainingMs = timerRemaining();
+        timerState.running = false;
+        timerState.deadline = 0;
+        paintTimer();
+        persistTimer();
+      });
+      byId("timer-reset").addEventListener("click", () => {
+        timerState.running = false;
+        timerState.deadline = 0;
+        timerState.remainingMs = phaseDuration(timerState.phase);
+        paintTimer();
+        persistTimer();
+      });
       byId("task-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

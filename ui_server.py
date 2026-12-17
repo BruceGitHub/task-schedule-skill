@@ -72,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(page)
 
     def do_POST(self) -> None:
+        global PLAN
         if not self._local_request():
             self._json({"error": "Richiesta consentita solo dall'interfaccia locale."}, 403)
             return
@@ -112,10 +113,14 @@ class Handler(BaseHTTPRequestHandler):
                 core.update_title(PLAN, task_id, str(data.get("title", "")))
             elif action == "status":
                 core.update_status(PLAN, task_id, str(data.get("status", "")))
+            elif action == "priority":
+                core.update_priority(PLAN, task_id, str(data.get("priority", "")))
+            elif action == "create_plan":
+                PLAN = core.create_plan(PLAN, str(data.get("filename", "")))
             else:
                 raise ValueError("Azione non riconosciuta.")
             self._json(core.state(PLAN))
-        except (FileNotFoundError, ValueError, json.JSONDecodeError) as error:
+        except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError) as error:
             self._json({"error": str(error)}, 400)
 
 

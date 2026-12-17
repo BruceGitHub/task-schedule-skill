@@ -7,6 +7,40 @@ import re
 
 STATUS_ORDER = {"ready_to_check": 0, "blocked": 1, "todo": 2, "waiting_ai": 3, "in_progress": 4, "done": 5}
 DEFAULT_STATUSES = ["todo", "in_progress", "waiting_ai", "ready_to_check", "done", "blocked"]
+DEFAULT_PRIORITIES = [("P1", 3), ("P2", 2), ("P3", 1)]
+NEW_PLAN_TEMPLATE = """# Work Session Plan
+
+## Session
+- Goal: <define goal>
+- Pomodoro: configurable in `## Config`
+- WIP limit: 3  <!-- started-not-closed tasks; adjust to user's capacity -->
+- Current pomodoro: 1
+- Mode: block  <!-- agentic | collaborative | block -->
+
+## Config
+- Priorities: P1=3, P2=2, P3=1  <!-- higher number = higher priority -->
+- Work minutes: 25
+- Short break minutes: 5
+- Long break minutes: 15
+- Long break every: 4
+- Editor URI: vscode://file
+
+## Current (fast path — read this, not the log)
+- Focus: -
+- Next: -
+- WIP: 0/3 (none)
+- Last update: -
+
+## Tasks
+<!-- Choose a configured priority. Context: same context = do in sequence. -->
+<!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
+<!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
+| ID | Pri | Context | Mode | Task | Status | Notes |
+|---|---:|---|---|---|---|---|
+
+## Log
+- [--:--] Piano creato.
+"""
 
 
 def read_plan(path: str) -> str:
@@ -20,6 +54,26 @@ def write_plan(path: str, content: str) -> None:
     content = normalize_plan(content)
     with open(path, "w", encoding="utf-8") as file:
         file.write(content)
+
+
+def create_plan(current_path: str, filename: str) -> str:
+    filename = filename.strip()
+    if not filename or filename in {".", ".."} or any(char in filename for char in "/\\\r\n"):
+        raise ValueError("Inserisci un nome file semplice, senza cartelle.")
+    if any(ord(char) < 32 for char in filename) or len(filename) > 100:
+        raise ValueError("Il nome file non è valido o supera 100 caratteri.")
+    if not filename.lower().endswith(".md"):
+        filename += ".md"
+    if os.path.splitext(filename)[1].lower() != ".md":
+        raise ValueError("Il nuovo piano deve essere un file Markdown (.md).")
+    directory = os.path.dirname(os.path.abspath(current_path))
+    new_path = os.path.abspath(os.path.join(directory, filename))
+    try:
+        with open(new_path, "x", encoding="utf-8") as file:
+            file.write(NEW_PLAN_TEMPLATE)
+    except FileExistsError as error:
+        raise ValueError(f"Esiste già un file chiamato {filename}.") from error
+    return new_path
 
 
 def load(path: str) -> tuple[str, list[dict[str, str]]]:
@@ -130,32 +184,88 @@ def get_wip_limit(md: str) -> int:
     return int(match.group(1)) if match else 3
 
 
-def pick_next(tasks: list[dict[str, str]], current_id: str | None = None) -> dict[str, str] | None:
+def get_config_value(md: str, key: str, default: str) -> str:
+    match = re.search(r"^\s*-\s*" + re.escape(key) + r":\s*(.*?)\s*$", md, re.IGNORECASE | re.MULTILINE)
+    return match.group(1).strip() if match else default
+
+
+def parse_priorities(md: str, tasks: list[dict[str, str]] | None = None) -> list[dict[str, int | str]]:
+    raw = get_config_value(md, "Priorities", "")
+    priorities: dict[str, int] = {}
+    for name, weight in re.findall(r"([A-Za-z][\w-]*)\s*=\s*(-?\d+)", raw):
+        priorities[name] = int(weight)
+    if not priorities:
+        priorities = dict(DEFAULT_PRIORITIES)
+    fallback_weight = min(priorities.values(), default=0) - 1
+    for task in tasks or []:
+        name = task["pri"]
+        if name not in priorities:
+            priorities[name] = fallback_weight
+    return [{"name": name, "weight": weight} for name, weight in
+            sorted(priorities.items(), key=lambda item: (-item[1], item[0]))]
+
+
+def priority_weights(priorities: list[dict[str, int | str]]) -> dict[str, int]:
+    return {str(priority["name"]): int(priority["weight"]) for priority in priorities}
+
+
+def plan_config(md: str, tasks: list[dict[str, str]] | None = None) -> dict:
+    editor_uri = get_config_value(md, "Editor URI", "vscode://file").rstrip("/")
+    editor_scheme = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*)://[^/\s]+$", editor_uri)
+    if not editor_scheme or editor_scheme.group(1).lower() not in {
+        "vscode", "vscodium", "cursor", "zed", "subl", "atom", "idea", "jetbrains"
+    }:
+        editor_uri = "vscode://file"
+    return {
+        "priorities": parse_priorities(md, tasks),
+        "work_minutes": max(1, min(180, int_or_default(get_config_value(md, "Work minutes", "25"), 25))),
+        "short_break_minutes": max(1, min(60, int_or_default(get_config_value(md, "Short break minutes", "5"), 5))),
+        "long_break_minutes": max(1, min(120, int_or_default(get_config_value(md, "Long break minutes", "15"), 15))),
+        "long_break_every": max(1, min(20, int_or_default(get_config_value(md, "Long break every", "4"), 4))),
+        "editor_uri": editor_uri,
+    }
+
+
+def int_or_default(value: str, default: int) -> int:
+    try:
+        return int(value)
+    except ValueError:
+        return default
+
+
+def pick_next(tasks: list[dict[str, str]], current_id: str | None = None,
+              priorities: list[dict[str, int | str]] | None = None) -> dict[str, str] | None:
     candidates = [task for task in tasks if task["status"] != "done"]
     if not candidates:
         return None
+    weights = priority_weights(priorities or [dict(name=name, weight=weight) for name, weight in DEFAULT_PRIORITIES])
 
     def score(task: dict[str, str]) -> tuple[int, int]:
         status_score = STATUS_ORDER.get(task["status"], 9)
         if task["id"] == current_id:
             status_score += 10
-        priority_match = re.match(r"P(\d+)", task.get("pri", "P9"))
-        priority = int(priority_match.group(1)) if priority_match else 9
-        return status_score, priority
+        return -weights.get(task.get("pri", ""), 0), status_score
 
     return min(candidates, key=score)
 
 
-def pick_after(tasks: list[dict[str, str]], focus_id: str | None) -> dict[str, str] | None:
+def pick_after(tasks: list[dict[str, str]], focus_id: str | None,
+               priorities: list[dict[str, int | str]] | None = None) -> dict[str, str] | None:
     candidates = [task for task in tasks if task["status"] != "done"]
     if not candidates:
         return None
+    alternatives = [task for task in candidates if task["id"] != focus_id]
+    if alternatives:
+        candidates = alternatives
     focus_index = next((index for index, task in enumerate(tasks) if task["id"] == focus_id), -1)
-    for offset in range(1, len(tasks) + 1):
-        candidate = tasks[(focus_index + offset) % len(tasks)]
-        if candidate["status"] != "done":
-            return candidate
-    return candidates[0]
+    weights = priority_weights(priorities or [dict(name=name, weight=weight) for name, weight in DEFAULT_PRIORITIES])
+    distances = {task["id"]: (index - focus_index) % len(tasks) or len(tasks)
+                 for index, task in enumerate(tasks)}
+    return min(candidates, key=lambda task: (
+        -weights.get(task.get("pri", ""), 0),
+        STATUS_ORDER.get(task["status"], 9),
+        distances[task["id"]],
+    ))
 
 
 def format_task(task: dict[str, str] | None) -> str:
@@ -167,31 +277,36 @@ def format_task(task: dict[str, str] | None) -> str:
 def state(path: str) -> dict:
     md, tasks = load(path)
     current = get_current(md)
+    settings = plan_config(md, tasks)
     focus_id = current.get("focus_id")
     focus = next((task for task in tasks if task["id"] == focus_id), None)
-    next_task = pick_after(tasks, focus_id) if focus_id else pick_next(tasks)
+    next_task = pick_after(tasks, focus_id, settings["priorities"]) if focus_id else pick_next(tasks, priorities=settings["priorities"])
     wip_count, wip_tasks = wip_info(tasks)
-    return {"tasks": tasks, "active": [task for task in tasks if task["status"] not in {"todo", "done"}],
+    active_tasks = [task for task in tasks if task["status"] not in {"todo", "done"}]
+    weights = priority_weights(settings["priorities"])
+    active_tasks.sort(key=lambda task: -weights.get(task["pri"], 0))
+    return {"tasks": tasks, "active": active_tasks,
             "focus_id": focus_id, "next_id": next_task["id"] if next_task else None,
             "wip": wip_count, "wip_limit": get_wip_limit(md), "wip_tasks": wip_tasks,
-            "statuses": parse_statuses(md)}
+            "statuses": parse_statuses(md), "plan_path": os.path.abspath(path), **settings}
 
 
 def advance(path: str) -> dict[str, str] | None:
     md, tasks = load(path)
+    priorities = plan_config(md, tasks)["priorities"]
     focus_id = get_current(md).get("focus_id")
     if focus_id:
         for task in tasks:
             if task["id"] == focus_id and task["status"] == "todo":
                 task["status"] = "in_progress"
                 md = replace_task(md, task)
-    selected = pick_after(tasks, focus_id)
+    selected = pick_after(tasks, focus_id, priorities)
     if not selected:
         return None
     if selected["status"] == "todo":
         selected["status"] = "in_progress"
         md = replace_task(md, selected)
-    following = pick_after(tasks, selected["id"])
+    following = pick_after(tasks, selected["id"], priorities)
     wip_count, wip_tasks = wip_info(tasks)
     md = set_current(md, selected, following, wip_count, get_wip_limit(md), wip_tasks)
     write_plan(path, md)
@@ -200,10 +315,11 @@ def advance(path: str) -> dict[str, str] | None:
 
 def take(path: str, task_id: str) -> dict[str, str]:
     md, tasks = load(path)
+    priorities = plan_config(md, tasks)["priorities"]
     task = find_task(tasks, task_id)
     task["status"] = "in_progress"
     md = replace_task(md, task)
-    following = pick_after(tasks, task["id"])
+    following = pick_after(tasks, task["id"], priorities)
     wip_count, wip_tasks = wip_info(tasks)
     write_plan(path, set_current(md, task, following, wip_count, get_wip_limit(md), wip_tasks))
     return task
@@ -211,14 +327,15 @@ def take(path: str, task_id: str) -> dict[str, str]:
 
 def complete(path: str, task_id: str) -> dict[str, str] | None:
     md, tasks = load(path)
+    priorities = plan_config(md, tasks)["priorities"]
     task = find_task(tasks, task_id)
     task["status"] = "done"
     md = replace_task(md, task)
-    following = pick_next(tasks, current_id=task["id"])
+    following = pick_after(tasks, task["id"], priorities)
     if following and following["status"] == "todo":
         following["status"] = "in_progress"
         md = replace_task(md, following)
-    after_following = pick_after(tasks, following["id"]) if following else None
+    after_following = pick_after(tasks, following["id"], priorities) if following else None
     wip_count, wip_tasks = wip_info(tasks)
     write_plan(path, set_current(md, following, after_following, wip_count, get_wip_limit(md), wip_tasks))
     return following
@@ -226,14 +343,15 @@ def complete(path: str, task_id: str) -> dict[str, str] | None:
 
 def wait_for(path: str, task_id: str) -> dict[str, str] | None:
     md, tasks = load(path)
+    priorities = plan_config(md, tasks)["priorities"]
     task = find_task(tasks, task_id)
     task["status"] = "waiting_ai"
     md = replace_task(md, task)
-    following = pick_next(tasks, current_id=task["id"])
+    following = pick_after(tasks, task["id"], priorities)
     if following and following["status"] == "todo":
         following["status"] = "in_progress"
         md = replace_task(md, following)
-    after_following = pick_after(tasks, following["id"]) if following else None
+    after_following = pick_after(tasks, following["id"], priorities) if following else None
     wip_count, wip_tasks = wip_info(tasks)
     write_plan(path, set_current(md, following, after_following, wip_count, get_wip_limit(md), wip_tasks))
     return following
@@ -248,12 +366,13 @@ def find_task(tasks: list[dict[str, str]], task_id: str) -> dict[str, str]:
 
 def add_task(path: str, title: str, pri: str, ctx: str, mode: str) -> dict[str, str]:
     md, tasks = load(path)
+    priorities = {str(item["name"]) for item in plan_config(md, tasks)["priorities"]}
 
     def clean(value: str) -> str:
         return " ".join(value.replace("|", "/").split()).strip()
 
     title, ctx = clean(title), clean(ctx)
-    pri, mode = pri.upper().strip(), mode.upper().strip()
+    pri, mode = pri.strip(), mode.upper().strip()
     if not title:
         raise ValueError("Inserisci il nome del task.")
     if len(title) > 200:
@@ -262,8 +381,8 @@ def add_task(path: str, title: str, pri: str, ctx: str, mode: str) -> dict[str, 
         raise ValueError("Inserisci il contesto del task.")
     if len(ctx) > 80:
         raise ValueError("Il contesto deve essere entro 80 caratteri.")
-    if pri not in {"P1", "P2", "P3"}:
-        raise ValueError("La priorità deve essere P1, P2 o P3.")
+    if pri not in priorities:
+        raise ValueError("La priorità deve essere definita in plan.md.")
     if mode not in {"FAST", "LONG"}:
         raise ValueError("La modalità deve essere FAST o LONG.")
 
@@ -317,5 +436,16 @@ def update_status(path: str, task_id: str, status: str) -> dict[str, str]:
     if status not in parse_statuses(md):
         raise ValueError("Stato del task non valido.")
     task["status"] = status
+    write_plan(path, replace_task(md, task))
+    return task
+
+
+def update_priority(path: str, task_id: str, priority: str) -> dict[str, str]:
+    md, tasks = load(path)
+    task = find_task(tasks, task_id)
+    allowed = {str(item["name"]) for item in plan_config(md, tasks)["priorities"]}
+    if priority not in allowed:
+        raise ValueError("Priorità non valida. Definiscila in plan.md.")
+    task["pri"] = priority
     write_plan(path, replace_task(md, task))
     return task

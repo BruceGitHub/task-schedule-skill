@@ -23,6 +23,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - Default path: `plan.md` in the current working directory (or the path the user specifies). If a plan file already exists, use it.
 - The plan file is the source of truth. Always read it before answering scheduling/check questions; update it after changes.
 - The `Status:` comment above the task table defines available status values. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
+- `## Config` defines numeric priority weights and Pomodoro durations. Higher priority weights are selected first; the UI reads these values from the same plan.
 - When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
 
 ### Template
@@ -32,13 +33,21 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 
 ## Session
 - Goal:
-- Pomodoro: 25/5 (long break 15-30 every 4)
+- Pomodoro: configured below
 - WIP limit: 3  <!-- started-not-closed tasks; adjust to user's capacity -->
 - Current pomodoro: 1
 - Mode: <!-- agentic | collaborative | block -->
 
+## Config
+- Priorities: P1=3, P2=2, P3=1  <!-- higher number = higher priority -->
+- Work minutes: 25
+- Short break minutes: 5
+- Long break minutes: 15
+- Long break every: 4
+- Editor URI: vscode://file
+
 ## Tasks
-<!-- Priority: P1 highest. Context: a shared tag/domain; same context = do in sequence. -->
+<!-- Choose a configured priority. Context: a shared tag/domain; same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
 | ID | Pri | Context | Mode | Task | Status | Notes |

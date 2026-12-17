@@ -2,10 +2,18 @@
 
 ## Session
 - Goal: <define goal>
-- Pomodoro: 25/5 (long break 15-30 every 4)
+- Pomodoro: configurable in `## Config`
 - WIP limit: 3  <!-- started-not-closed tasks; adjust to your capacity -->
 - Current pomodoro: 1
 - Mode: block  <!-- agentic | collaborative | block -->
+
+## Config
+- Priorities: P1=3, P2=2, P3=1  <!-- higher number = higher priority -->
+- Work minutes: 25
+- Short break minutes: 5
+- Long break minutes: 15
+- Long break every: 4
+- Editor URI: vscode://file
 
 ## Current (fast path — read this, not the log)
 - Focus: -
@@ -14,7 +22,7 @@
 - Last update: -
 
 ## Tasks
-<!-- Priority: P1 highest. Context: same context = do in sequence. -->
+<!-- Choose a configured priority. Context: same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
 | ID | Pri | Context | Mode | Task | Status | Notes |
