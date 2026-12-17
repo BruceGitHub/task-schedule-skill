@@ -51,6 +51,15 @@ class Handler(BaseHTTPRequestHandler):
             except (FileNotFoundError, ValueError) as error:
                 self._json({"error": str(error)}, 400)
             return
+        if path == "/favicon.svg":
+            icon = (ROOT / "favicon.svg").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(icon)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(icon)
+            return
         if path != "/":
             self._json({"error": "Pagina non trovata."}, 404)
             return
