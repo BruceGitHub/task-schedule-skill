@@ -22,6 +22,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 
 - Default path: `plan.md` in the current working directory (or the path the user specifies). If a plan file already exists, use it.
 - The plan file is the source of truth. Always read it before answering scheduling/check questions; update it after changes.
+- The `Status:` comment above the task table defines available status values. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
 - When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
 
 ### Template

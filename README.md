@@ -76,6 +76,7 @@ PLAN_FILE=/path/to/plan.md python3 plan.py next
 - `## Log` — optional history (not required for `next`)
 
 Task statuses: `todo | in_progress | waiting_ai | ready_to_check | done | blocked`.
+The `Status:` comment above the task table defines the UI's status choices. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
 
 ## Agent CLI usage
 

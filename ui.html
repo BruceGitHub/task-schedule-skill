@@ -60,7 +60,7 @@
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
       .task-form button { align-self: end; min-height: 38px; padding: 8px 13px; }
       .task-list { display: grid; gap: 8px; }
-      .task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 17px 19px; background: var(--paper); }
+      .task { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 250px); gap: 20px; align-items: start; padding: 17px 19px; background: var(--paper); }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
@@ -75,14 +75,18 @@
       .task-note-editor { display: grid; gap: 8px; margin-top: 10px; max-width: 700px; }
       .task-note-editor textarea { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--line); padding: 9px 10px; color: var(--ink); font: inherit; font-size: 14px; }
       .task-note-editor-actions { display: flex; gap: 7px; }
-      .task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+      .task-tools { display: grid; gap: 8px; justify-items: stretch; }
+      .task-controls { display: grid; gap: 7px; }
+      .task-edit-actions, .task-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      .task-edit-actions { justify-content: flex-end; }
+      .task-actions { justify-content: flex-end; }
       .action { padding: 8px 10px; background: #edf1ed; color: #34443c; font-size: 13px; }
       .action:hover { background: #e0e8e1; }
       .action.complete { background: var(--green-light); color: var(--green); }
       .action.complete:hover { background: #d2e5d8; }
-      .status { display: inline-block; color: var(--muted); font-size: 12px; white-space: nowrap; }
+      .status-select { border: 0; padding: 5px 8px; background: #edf1ed; color: #34443c; font: inherit; font-size: 12px; cursor: pointer; }
       .empty { padding: 30px 20px; background: var(--paper); color: var(--muted); }
-      button:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
+      button:focus-visible, .status-select:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
       @media (max-width: 860px) {
         .task-form { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2fr) minmax(0, .8fr); }
         .task-form button { grid-column: 1 / -1; }
@@ -97,7 +101,8 @@
         .meter span { margin: 0; }
         .meter small { grid-column: 1 / -1; margin-top: 9px; }
         .task { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
-        .task-actions { justify-content: flex-start; }
+        .task-tools { justify-items: start; }
+        .task-edit-actions, .task-actions { justify-content: flex-start; }
         .task-title-editor, .task-meta, .task-note { margin-left: 0; }
         .task-form { grid-template-columns: 1fr 1fr; }
         .task-form label:first-child, .task-form label:nth-child(3) { grid-column: 1 / -1; }
@@ -275,8 +280,18 @@
             titleInput.focus();
             titleInput.select();
           });
-          line.append(editTitle);
-          addText(line, "span", "status", labels[task.status] || task.status);
+          const statusSelect = document.createElement("select");
+          statusSelect.className = "status-select";
+          statusSelect.setAttribute("aria-label", `Stato di ${task.id}`);
+          const statuses = [...new Set([...(state.statuses || Object.keys(labels)), task.status])];
+          for (const status of statuses) {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = labels[status] || status.replace(/_/g, " ");
+            statusSelect.append(option);
+          }
+          statusSelect.value = task.status;
+          statusSelect.addEventListener("change", () => runAction("status", task.id, { status: statusSelect.value }));
           main.append(line);
           addText(main, "p", "task-meta", `${task.pri} · ${task.ctx} · ${task.mode}`);
           if (task.notes && task.notes !== "-") {
@@ -324,9 +339,15 @@
             noteInput.focus();
             noteInput.select();
           });
-          main.append(editNote);
-          row.append(main);
-
+          const tools = document.createElement("div");
+          tools.className = "task-tools";
+          const controls = document.createElement("div");
+          controls.className = "task-controls";
+          const editActions = document.createElement("div");
+          editActions.className = "task-edit-actions";
+          editActions.append(editTitle, editNote);
+          controls.append(statusSelect, editActions);
+          tools.append(controls);
           const actions = document.createElement("div");
           actions.className = "task-actions";
           if (task.status !== "done") {
@@ -334,7 +355,8 @@
             actions.append(button("In attesa", "", "waiting", task.id));
             actions.append(button("Completa", "complete", "done", task.id));
           }
-          row.append(actions);
+          if (actions.childElementCount) tools.append(actions);
+          row.append(main, tools);
           list.append(row);
         }
       }

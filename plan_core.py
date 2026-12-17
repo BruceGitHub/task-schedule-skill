@@ -6,7 +6,7 @@ import os
 import re
 
 STATUS_ORDER = {"ready_to_check": 0, "blocked": 1, "todo": 2, "waiting_ai": 3, "in_progress": 4, "done": 5}
-ACTIVE = {"in_progress", "waiting_ai", "ready_to_check", "blocked"}
+DEFAULT_STATUSES = ["todo", "in_progress", "waiting_ai", "ready_to_check", "done", "blocked"]
 
 
 def read_plan(path: str) -> str:
@@ -43,6 +43,13 @@ def parse_tasks(md: str) -> list[dict[str, str]]:
             tasks.append({"id": tid, "pri": pri, "ctx": ctx, "mode": mode, "task": task,
                           "status": status, "notes": notes})
     return tasks
+
+
+def parse_statuses(md: str) -> list[str]:
+    match = re.search(r"<!--\s*Status:\s*(.*?)\s*-->", md, re.IGNORECASE)
+    declared = [status.strip() for status in match.group(1).split("|") if status.strip()] if match else DEFAULT_STATUSES.copy()
+    present = [task["status"] for task in parse_tasks(md)]
+    return list(dict.fromkeys([*declared, *present, "done"]))
 
 
 def task_line(task: dict[str, str]) -> str:
@@ -114,7 +121,7 @@ def set_current(md: str, focus: dict[str, str] | None, next_task: dict[str, str]
 
 
 def wip_info(tasks: list[dict[str, str]]) -> tuple[int, str]:
-    active = [task for task in tasks if task["status"] in ACTIVE]
+    active = [task for task in tasks if task["status"] not in {"todo", "done"}]
     return len(active), ", ".join(f"{task['id']} {task['status']}" for task in active) or "none"
 
 
@@ -164,9 +171,10 @@ def state(path: str) -> dict:
     focus = next((task for task in tasks if task["id"] == focus_id), None)
     next_task = pick_after(tasks, focus_id) if focus_id else pick_next(tasks)
     wip_count, wip_tasks = wip_info(tasks)
-    return {"tasks": tasks, "active": [task for task in tasks if task["status"] in ACTIVE],
+    return {"tasks": tasks, "active": [task for task in tasks if task["status"] not in {"todo", "done"}],
             "focus_id": focus_id, "next_id": next_task["id"] if next_task else None,
-            "wip": wip_count, "wip_limit": get_wip_limit(md), "wip_tasks": wip_tasks}
+            "wip": wip_count, "wip_limit": get_wip_limit(md), "wip_tasks": wip_tasks,
+            "statuses": parse_statuses(md)}
 
 
 def advance(path: str) -> dict[str, str] | None:
@@ -299,5 +307,15 @@ def update_title(path: str, task_id: str, title: str) -> dict[str, str]:
     if len(title) > 200:
         raise ValueError("Il titolo deve essere entro 200 caratteri.")
     task["task"] = title
+    write_plan(path, replace_task(md, task))
+    return task
+
+
+def update_status(path: str, task_id: str, status: str) -> dict[str, str]:
+    md, tasks = load(path)
+    task = find_task(tasks, task_id)
+    if status not in parse_statuses(md):
+        raise ValueError("Stato del task non valido.")
+    task["status"] = status
     write_plan(path, replace_task(md, task))
     return task

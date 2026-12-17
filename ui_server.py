@@ -110,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
                 core.update_note(PLAN, task_id, str(data.get("note", "")))
             elif action == "title":
                 core.update_title(PLAN, task_id, str(data.get("title", "")))
+            elif action == "status":
+                core.update_status(PLAN, task_id, str(data.get("status", "")))
             else:
                 raise ValueError("Azione non riconosciuta.")
             self._json(core.state(PLAN))
