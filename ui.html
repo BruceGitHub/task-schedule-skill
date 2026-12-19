@@ -90,10 +90,10 @@
       .break-message { margin: 18px 0 24px; padding: 18px 20px; border-left: 4px solid #d59a3d; background: var(--green-light); color: #174b39; font-size: clamp(18px, 2.4vw, 22px); font-weight: 700; line-height: 1.45; }
       .break-actions { display: grid; gap: 8px; }
       .break-actions button { min-height: 42px; border: 0; padding: 10px 14px; cursor: pointer; }
-      .break-pause { background: var(--green); color: white; font-weight: 700; }
-      .break-pause:hover { background: #174b39; }
-      .break-continue { background: var(--green-light); color: var(--green); font-weight: 650; }
-      .break-continue:hover { background: #d3e4d8; }
+      .break-primary { background: var(--green); color: white; font-weight: 700; }
+      .break-primary:hover { background: #174b39; }
+      .break-secondary { background: var(--green-light); color: var(--green); font-weight: 650; }
+      .break-secondary:hover { background: #d3e4d8; }
       .break-dismiss { background: transparent; color: var(--muted); }
       .break-dismiss:hover { color: var(--ink); text-decoration: underline; }
       .primary, .action { border: 0; cursor: pointer; transition: background .15s ease, color .15s ease; }
@@ -313,8 +313,8 @@
           <h2 class="dialog-title" id="break-title">È il momento della pausa</h2>
           <p class="break-message" id="break-message" aria-live="polite">Il timer della pausa è pronto. Scegli come proseguire.</p>
           <div class="break-actions">
-            <button class="break-pause" id="break-pause-button" type="button">Pausa · avvia il timer pausa</button>
-            <button class="break-continue" id="break-continue-button" type="button">Prosegui · salta la pausa</button>
+            <button class="break-primary" id="break-pause-button" type="button">Pausa · avvia il timer pausa</button>
+            <button class="break-secondary" id="break-continue-button" type="button">Prosegui · salta la pausa</button>
             <button class="break-dismiss" id="break-dismiss-button" type="button">Chiudi senza azione</button>
           </div>
         </div>
@@ -367,6 +367,7 @@
       let latestState = null;
       let currentWipLimit = 3;
       let timerAudioContext = null;
+      const timerBellOscillators = new Set();
       let breakDialogMode = "work-end";
       let endedBreakPhase = "short";
       let timerConfig = null;
@@ -646,10 +647,23 @@
             gain.gain.exponentialRampToValueAtTime(.0001, toneEnd);
             oscillator.connect(gain);
             gain.connect(timerAudioContext.destination);
+            timerBellOscillators.add(oscillator);
+            oscillator.addEventListener("ended", () => {
+              timerBellOscillators.delete(oscillator);
+              oscillator.disconnect();
+              gain.disconnect();
+            }, { once: true });
             oscillator.start(toneStart);
             oscillator.stop(toneEnd + .01);
           }
         }
+      }
+
+      function stopTimerBell() {
+        for (const oscillator of timerBellOscillators) {
+          try { oscillator.stop(); } catch (_error) { /* It may already have ended. */ }
+        }
+        timerBellOscillators.clear();
       }
 
       function openBreakDialog(message = "", mode = "work-end", completedBreakPhase = "short") {
@@ -659,18 +673,27 @@
         byId("break-message").textContent = message || (mode === "work-end"
           ? "Il timer della pausa è pronto. Scegli come proseguire."
           : "Hai fatto una pausa. Vuoi riprendere il lavoro o prolungarla?");
-        byId("break-pause-button").textContent = mode === "work-end"
+        const pauseButton = byId("break-pause-button");
+        const workButton = byId("break-continue-button");
+        pauseButton.textContent = mode === "work-end"
           ? "Pausa · avvia il timer pausa" : "Ancora pausa · ripeti il timer";
-        byId("break-continue-button").textContent = mode === "work-end"
+        workButton.textContent = mode === "work-end"
           ? "Prosegui · salta la pausa" : "Riprendi il lavoro";
+        const pauseIsPrimary = mode === "work-end";
+        pauseButton.classList.toggle("break-primary", pauseIsPrimary);
+        pauseButton.classList.toggle("break-secondary", !pauseIsPrimary);
+        workButton.classList.toggle("break-primary", !pauseIsPrimary);
+        workButton.classList.toggle("break-secondary", pauseIsPrimary);
         const dialog = byId("break-dialog");
         if (!dialog.open) {
           document.body.classList.add("break-active");
           dialog.showModal();
+          (pauseIsPrimary ? pauseButton : workButton).focus();
         }
       }
 
       function startTimer() {
+        stopTimerBell();
         prepareTimerAudio();
         if (timerRemaining() <= 0) timerState.remainingMs = phaseDuration(timerState.phase);
         timerState.running = true;
@@ -680,6 +703,7 @@
       }
 
       function skipBreakAndStartWork() {
+        stopTimerBell();
         timerState.phase = "work";
         timerState.remainingMs = phaseDuration("work");
         timerState.running = true;
