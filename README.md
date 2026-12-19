@@ -151,10 +151,13 @@ Example configuration:
 | `Editor URI` | URI handler used by the UI’s editor link. | Default `vscode://file`; supports VS Code, VSCodium, Cursor, Zed, Sublime Text, Atom, IntelliJ IDEA, and JetBrains URI schemes. |
 | `Timer bell` | Play a small browser bell when a timer phase ends. | `on` or `off`; default on. |
 | `Bell seconds` | How long the repeated chime plays when a timer phase ends. | 1–30 seconds; default 7. |
+| Task `Minutes` | Optional task-level micro timer duration. A blank value or `-` disables it. | 1–180 minutes. This additive task-table column does not change `Plan version`. |
 | `Break messages` | Show a friendly message when a work interval ends. | `on` or `off`; default on. |
 | `Generate break messages` | Allow the agent to refresh the generated message pool. | `on` or `off`; default on. Turn off to skip generation and save tokens; the fixed pool remains available. |
 
 The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Settings come from that plan’s `## Config` section. `Plan version` identifies its schema; plans without it are interpreted as v1. On server startup, v1 migrations add missing defaults to the loaded Markdown while preserving existing values. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
+
+Each task may include an optional `Minutes` table value (1–180). When the focused task has a value, the UI shows a separate micro timer with Start, Stop, and Reset controls. It starts stopped, remembers its remaining time in the browser for that plan and task, and plays a short chime distinct from the Pomodoro bell when it expires. Leave the field blank or use `-` to disable it. The optional column is backward-compatible and does not change the plan schema version.
 
 When a user opens the UI or next interacts with the skill, the agent checks the update flag, generates a fresh pool when enabled, and calls `plan.py update-messages` with JSON on stdin. The Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With generation disabled, it can update the fixed fallback pool without generating new text.
 
@@ -194,12 +197,12 @@ The following is a made-up example for an imaginary visitor kiosk project. Every
 ## Tasks
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
-| ID | Pri | Context | Mode | Task | Status | Notes |
-|---|---:|---|---|---|---|---|
-| T1 | P1 | Demo | FAST | Draft the fictional welcome copy | todo | Use the imaginary Meadow Gate name. |
-| T2 | P1 | Demo | LONG | Build a mock visitor counter | in_progress | Use invented sample counts only. |
-| T3 | P2 | Docs | FAST | Review the made-up setup checklist | waiting_ai | Ask a fictional reviewer to check clarity. |
-| T4 | P3 | Demo | FAST | Choose a sample accent color | done | Selected fictional fern green. |
+| ID | Pri | Context | Mode | Task | Status | Minutes | Notes |
+|---|---:|---|---|---|---|---:|---|
+| T1 | P1 | Demo | FAST | Draft the fictional welcome copy | todo | - | Use the imaginary Meadow Gate name. |
+| T2 | P1 | Demo | LONG | Build a mock visitor counter | in_progress | 40 | Use invented sample counts only. |
+| T3 | P2 | Docs | FAST | Review the made-up setup checklist | waiting_ai | - | Ask a fictional reviewer to check clarity. |
+| T4 | P3 | Demo | FAST | Choose a sample accent color | done | - | Selected fictional fern green. |
 
 ## Break Messages
 - Update: no
@@ -222,12 +225,13 @@ The UI includes:
 - A fixed top area with the loaded plan path, current focus, timer, and **Go to task** button.
 - A **?** guide with UI instructions and equivalent chat requests.
 - A sticky overview with the next task highlighted in amber, plus a task list with completed tasks moved to the bottom.
-- Controls to add a task and edit its title, note, status, or priority.
+- Controls to add a task and edit its title, note, status, priority, or optional micro timer duration.
 - An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
 - The loaded plan’s path, a copy-path button, and a link that opens the file in the configured editor.
 - **Open plan**, which uses a native file picker to load another Markdown plan.
 - **Create plan**, which creates a new plan beside the current file without overwriting an existing file, then loads it.
 - A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened. At the end of a work interval, a blocking dialog lets you start the break, skip it and begin the next work interval, or close the dialog without changing the stopped break timer.
+- An optional focused-task micro timer. Set its duration in the task’s `Minutes` column or from the UI; it starts stopped and uses a distinct short chime at expiry.
 - An optional bell when a timer phase ends and an optional friendly break message. The message and used state are read from and saved into the loaded `plan.md`.
 
 The pause dialog is modal and blocks the rest of the UI at both work and break completion. At the end of work, **Pausa** starts the break countdown, **Prosegui** skips the break and starts the next work interval, and **Chiudi senza azione** leaves the break timer stopped. At the end of the break, choose **Riprendi il lavoro**, **Ancora pausa**, or **Chiudi senza azione**. The live countdown and these choices are UI-only because timer state is stored in the browser; chat can change timer settings.

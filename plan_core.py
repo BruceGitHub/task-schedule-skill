@@ -40,8 +40,8 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 <!-- Choose a configured priority. Context: same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
-| ID | Pri | Context | Mode | Task | Status | Notes |
-|---|---:|---|---|---|---|---|
+| ID | Pri | Context | Mode | Task | Status | Minutes | Notes |
+|---|---:|---|---|---|---|---:|---|
 
 ## Break Messages
 - Update: yes
@@ -86,25 +86,37 @@ def create_plan(current_path: str, filename: str) -> str:
 
 
 def load(path: str) -> tuple[str, list[dict[str, str]]]:
+    ensure_plan_config(path)
     content = read_plan(path)
     return content, parse_tasks(content)
 
 
 def parse_tasks(md: str) -> list[dict[str, str]]:
     tasks = []
+    headers: list[str] = []
     for line in md.splitlines():
-        if not line.startswith("|") or line.startswith("| ID ") or line.startswith("|---"):
+        if not line.startswith("|"):
             continue
         parts = [part.strip() for part in line.strip().strip("|").split("|")]
-        if len(parts) < 7:
+        if parts and parts[0].lower() == "id":
+            headers = [part.lower() for part in parts]
             continue
-        if len(parts) >= 8:
-            tid, pri, ctx, mode, task, status, _, notes = parts[:8]
-        else:
+        if not parts or all(re.fullmatch(r":?-+:?", part) for part in parts):
+            continue
+        if headers:
+            row = {header: parts[index] for index, header in enumerate(headers) if index < len(parts)}
+            tid = row.get("id", "")
+            pri, ctx, mode = row.get("pri", ""), row.get("context", ""), row.get("mode", "")
+            task, status = row.get("task", ""), row.get("status", "")
+            minutes, notes = row.get("minutes", "-") or "-", row.get("notes", "-") or "-"
+        elif len(parts) >= 7:
             tid, pri, ctx, mode, task, status, notes = parts[:7]
+            minutes = "-"
+        else:
+            continue
         if re.match(r"^T\d+$", tid):
             tasks.append({"id": tid, "pri": pri, "ctx": ctx, "mode": mode, "task": task,
-                          "status": status, "notes": notes})
+                          "status": status, "minutes": minutes, "notes": notes})
     return tasks
 
 
@@ -116,30 +128,35 @@ def parse_statuses(md: str) -> list[str]:
 
 
 def task_line(task: dict[str, str]) -> str:
-    return f"| {task['id']} | {task['pri']} | {task['ctx']} | {task['mode']} | {task['task']} | {task['status']} | {task['notes']} |"
+    minutes = task.get("minutes", "-") or "-"
+    return f"| {task['id']} | {task['pri']} | {task['ctx']} | {task['mode']} | {task['task']} | {task['status']} | {minutes} | {task['notes']} |"
 
 
 def normalize_plan(md: str) -> str:
     lines = md.splitlines(keepends=True)
+    source_headers: list[str] = []
     for index, line in enumerate(lines):
-        if line.startswith("| ID ") and "Waiting for / Next check" in line:
-            lines[index] = "| ID | Pri | Context | Mode | Task | Status | Notes |\n"
+        if line.startswith("|") and line.strip().strip("|").split("|")[0].strip().lower() == "id":
+            source_headers = [part.strip().lower() for part in line.strip().strip("|").split("|")]
+            lines[index] = "| ID | Pri | Context | Mode | Task | Status | Minutes | Notes |\n"
             continue
         if line.startswith("|---"):
-            parts = [part.strip() for part in line.strip().strip("|").split("|")]
-            if len(parts) >= 8:
-                parts = parts[:6] + parts[7:]
-                newline = "\n" if line.endswith("\n") else ""
-                lines[index] = "| " + " | ".join(parts) + " |" + newline
+            newline = "\n" if line.endswith("\n") else ""
+            lines[index] = "|---|---:|---|---|---|---|---:|---|" + newline
             continue
         if not re.match(r"^\|\s*T\d+\s*\|", line):
             continue
         parts = [part.strip() for part in line.strip().strip("|").split("|")]
-        if len(parts) >= 8:
-            task = {"id": parts[0], "pri": parts[1], "ctx": parts[2], "mode": parts[3],
-                    "task": parts[4], "status": parts[5], "notes": parts[7]}
-            newline = "\n" if line.endswith("\n") else ""
-            lines[index] = task_line(task) + newline
+        row = {header: parts[pos] for pos, header in enumerate(source_headers) if pos < len(parts) and header != "waiting for / next check"}
+        task = {"id": row.get("id", parts[0]), "pri": row.get("pri", parts[1] if len(parts) > 1 else "P2"),
+                "ctx": row.get("context", parts[2] if len(parts) > 2 else ""),
+                "mode": row.get("mode", parts[3] if len(parts) > 3 else "FAST"),
+                "task": row.get("task", parts[4] if len(parts) > 4 else ""),
+                "status": row.get("status", parts[5] if len(parts) > 5 else "todo"),
+                "minutes": row.get("minutes", "-") or "-",
+                "notes": row.get("notes", parts[-1] if len(parts) > 6 else "-")}
+        newline = "\n" if line.endswith("\n") else ""
+        lines[index] = task_line(task) + newline
     return "".join(lines)
 
 
@@ -296,13 +313,14 @@ def ensure_plan_config(path: str) -> bool:
             # Plans without a version are the v1 format.
             version = 1
             body = f"- Plan version: v{version}\n" + body
-        if version == 1:
-            for key, value in defaults:
-                if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
-                    body = body.rstrip() + f"\n- {key}: {value}\n"
+        for key, value in defaults:
+            if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
+                body = body.rstrip() + f"\n- {key}: {value}\n"
+        # Adding the optional Minutes column is backward-compatible, so it does
+        # not require a plan schema version bump.
         md = md[:section.start(1)] + body + md[section.end(1):]
     else:
-        block = "## Config\n- Plan version: v1\n" + "".join(f"- {key}: {value}\n" for key, value in defaults)
+        block = f"## Config\n- Plan version: v{PLAN_VERSION}\n" + "".join(f"- {key}: {value}\n" for key, value in defaults)
         marker = re.search(r"(?m)^## (?:Current|Tasks)\b", md)
         if marker:
             before, after = md[:marker.start()].rstrip(), md[marker.start():].lstrip("\n")
@@ -317,6 +335,7 @@ def ensure_plan_config(path: str) -> bool:
         insert_at = mode_comment.end() if mode_comment else tasks_heading.end() if tasks_heading else len(md)
         md = md[:insert_at] + "\n" + default_statuses + md[insert_at:]
 
+    md = normalize_plan(md)
     if md != original:
         write_plan(path, md)
     return md != original
@@ -674,7 +693,7 @@ def find_task(tasks: list[dict[str, str]], task_id: str) -> dict[str, str]:
     return task
 
 
-def add_task(path: str, title: str, pri: str, ctx: str, mode: str) -> dict[str, str]:
+def add_task(path: str, title: str, pri: str, ctx: str, mode: str, minutes: str = "") -> dict[str, str]:
     md, tasks = load(path)
     priorities = {str(item["name"]) for item in plan_config(md, tasks)["priorities"]}
 
@@ -695,10 +714,13 @@ def add_task(path: str, title: str, pri: str, ctx: str, mode: str) -> dict[str, 
         raise ValueError("La priorità deve essere definita in plan.md.")
     if mode not in {"FAST", "LONG"}:
         raise ValueError("La modalità deve essere FAST o LONG.")
+    minutes = str(minutes).strip()
+    if minutes and minutes != "-" and (not minutes.isdigit() or not 1 <= int(minutes) <= 180):
+        raise ValueError("Il micro timer deve essere tra 1 e 180 minuti, oppure vuoto.")
 
     task_number = max((int(task["id"][1:]) for task in tasks), default=0) + 1
     task = {"id": f"T{task_number}", "pri": pri, "ctx": ctx, "mode": mode,
-            "task": title, "status": "todo", "notes": "-"}
+            "task": title, "status": "todo", "minutes": minutes or "-", "notes": "-"}
     lines = md.splitlines(keepends=True)
     task_line_indices = [i for i, line in enumerate(lines) if re.match(r"^\|\s*T\d+\s*\|", line)]
     first_done = next((i for i in task_line_indices if "| done |" in lines[i]), None)
@@ -723,6 +745,17 @@ def update_note(path: str, task_id: str, note: str) -> dict[str, str]:
     if len(note) > 500:
         raise ValueError("La nota deve essere entro 500 caratteri.")
     task["notes"] = note or "-"
+    write_plan(path, replace_task(md, task))
+    return task
+
+
+def update_task_minutes(path: str, task_id: str, minutes: str) -> dict[str, str]:
+    md, tasks = load(path)
+    task = find_task(tasks, task_id)
+    minutes = str(minutes).strip()
+    if minutes and minutes != "-" and (not minutes.isdigit() or not 1 <= int(minutes) <= 180):
+        raise ValueError("Il micro timer deve essere tra 1 e 180 minuti, oppure vuoto.")
+    task["minutes"] = minutes or "-"
     write_plan(path, replace_task(md, task))
     return task
 

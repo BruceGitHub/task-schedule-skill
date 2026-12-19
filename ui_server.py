@@ -140,7 +140,10 @@ class Handler(BaseHTTPRequestHandler):
                     str(data.get("pri", "P2")),
                     str(data.get("ctx", "")),
                     str(data.get("mode", "FAST")),
+                    str(data.get("minutes", "")),
                 )
+            elif action == "minutes":
+                core.update_task_minutes(PLAN, task_id, str(data.get("minutes", "")))
             elif action == "note":
                 core.update_note(PLAN, task_id, str(data.get("note", "")))
             elif action == "title":

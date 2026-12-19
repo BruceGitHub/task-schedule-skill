@@ -79,7 +79,7 @@ def main() -> None:
                 raise ValueError("Fornisci i dati del task come oggetto JSON.")
             task = core.add_task(
                 PLAN, str(data.get("task", "")), str(data.get("priority", "P2")),
-                str(data.get("context", "")), str(data.get("mode", "FAST")),
+                str(data.get("context", "")), str(data.get("mode", "FAST")), str(data.get("minutes", "")),
             )
             note = data.get("note")
             if note:
@@ -96,8 +96,11 @@ def main() -> None:
                 if field in data:
                     update(PLAN, task_id, str(data[field]))
                     changed = True
+            if "minutes" in data:
+                core.update_task_minutes(PLAN, task_id, str(data["minutes"]))
+                changed = True
             if not changed:
-                raise ValueError("Specifica almeno uno tra title, note, status o priority.")
+                raise ValueError("Specifica almeno uno tra title, note, status, priority o minutes.")
             print(core.format_task(core.find_task(core.load(PLAN)[1], task_id)))
         elif command == "set-config":
             data = json.load(sys.stdin)

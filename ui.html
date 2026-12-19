@@ -44,6 +44,12 @@
       .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
       .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
       .focus-detail { margin: 0 0 10px; color: #d6e5dc; font-size: 13px; }
+      .micro-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; padding: 8px 10px; background: #193e31; color: #f5faf6; }
+      .micro-timer[hidden] { display: none; }
+      .micro-timer strong { min-width: 62px; font-size: 19px; font-variant-numeric: tabular-nums; }
+      .micro-timer-label { flex: 1 1 150px; font-size: 13px; }
+      .micro-timer button { border: 0; padding: 6px 9px; background: #d6e5dc; color: var(--green); font: inherit; font-size: 12px; cursor: pointer; }
+      .micro-timer button:disabled { opacity: .5; cursor: default; }
       .next-callout:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; width: fit-content; max-width: 100%; margin: 0 0 10px; padding: 6px 9px; border-left: 3px solid #d59a3d; background: #fff3d8; color: #26352c; }
       .next-callout-label { color: #765018; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
       .next-callout-title { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
@@ -97,11 +103,12 @@
       h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
       .count { color: var(--muted); font-size: 13px; }
       .message { min-height: 18px; margin: 0 0 6px; color: #9a3d32; font-size: 13px; }
-      .task-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(100px, .7fr) minmax(140px, 1fr) minmax(110px, .7fr); grid-template-areas: "task pri ctx mode" "add . . ."; gap: 8px; padding: 10px; margin-bottom: 10px; background: var(--paper); }
+      .task-form { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .7fr) minmax(130px, 1fr) minmax(95px, .7fr) minmax(90px, .6fr); grid-template-areas: "task pri ctx mode minutes" "add . . . ."; gap: 8px; padding: 10px; margin-bottom: 10px; background: var(--paper); }
       .task-form label:nth-child(1) { grid-area: task; }
       .task-form label:nth-child(2) { grid-area: pri; }
       .task-form label:nth-child(3) { grid-area: ctx; }
       .task-form label:nth-child(4) { grid-area: mode; }
+      .task-form label:nth-child(5) { grid-area: minutes; }
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
@@ -146,12 +153,13 @@
       .action.complete { background: var(--green-light); color: var(--green); }
       .action.complete:hover { background: #d2e5d8; }
       .status-select, .priority-select { border: 0; padding: 6px 8px; background: #edf1ed; color: #34443c; font: inherit; font-size: 12px; cursor: pointer; }
+      .task-minutes { width: 76px; border: 1px solid var(--line); padding: 6px; background: white; color: var(--ink); font: inherit; font-size: 12px; }
       .empty { padding: 30px 20px; background: var(--paper); color: var(--muted); }
       button:focus-visible, a:focus-visible, .status-select:focus-visible, .priority-select:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
       @media (max-width: 1020px) {
         .content-layout { grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; }
         .active-task-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-        .task-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "task pri" "ctx mode" "add add"; }
+        .task-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "task pri" "ctx mode" "minutes minutes" "add add"; }
       }
       @media (max-width: 760px) {
         .content-layout { grid-template-columns: 1fr; }
@@ -175,7 +183,7 @@
         .task-tools { justify-items: start; }
         .task-edit-actions, .task-actions { justify-content: flex-start; }
         .task-title-editor, .task-meta, .task-note { margin-left: 0; }
-        .task-form { grid-template-columns: 1fr 1fr; grid-template-areas: "task task" "pri mode" "ctx ctx" "add add"; }
+        .task-form { grid-template-columns: 1fr 1fr; grid-template-areas: "task task" "pri mode" "ctx ctx" "minutes minutes" "add add"; }
       }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
     </style>
@@ -210,6 +218,13 @@
           <p class="section-label" id="focus-label">Focus attuale</p>
           <h2 class="focus-title" id="focus-title">Caricamento del piano…</h2>
           <p class="focus-detail" id="focus-detail"></p>
+          <div class="micro-timer" id="micro-timer" hidden aria-label="Micro timer task">
+            <span class="micro-timer-label" id="micro-timer-label"></span>
+            <strong id="micro-timer-countdown" role="timer">00:00</strong>
+            <button id="micro-timer-start" type="button">Avvia</button>
+            <button id="micro-timer-stop" type="button" disabled>Stop</button>
+            <button id="micro-timer-reset" type="button">Reset</button>
+          </div>
           <div class="next-callout" id="next-callout" hidden>
             <span class="next-callout-label">Prossimo</span>
             <strong class="next-callout-title" id="next-callout-title"></strong>
@@ -257,6 +272,7 @@
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
               <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Sul task in focus compare <strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong>; allo scadere suona un breve avviso diverso dal Pomodoro. Il timer parte fermo. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
             </tbody>
@@ -298,6 +314,9 @@
           <label>Modalità
             <select name="mode"><option>FAST</option><option>LONG</option></select>
           </label>
+          <label>Minuti (opzionale)
+            <input name="minutes" type="number" min="1" max="180" placeholder="—" />
+          </label>
           <button class="primary" type="submit">Aggiungi</button>
         </form>
         <div class="task-list" id="task-list"></div>
@@ -326,6 +345,8 @@
       let timerState = null;
       let timerStorageKey = "";
       let timerConfigKey = "";
+      let microTimer = null;
+      let lastMicroFocusId = null;
       const labels = {
         todo: "Da fare", in_progress: "In corso", waiting_ai: "In attesa",
         ready_to_check: "Da verificare", blocked: "Bloccato", done: "Completato"
@@ -418,13 +439,122 @@
       }
 
       function prepareTimerAudio() {
-        if (!timerConfig?.timer_bell) return;
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
         try {
           timerAudioContext ||= new AudioContextClass();
           if (timerAudioContext.state === "suspended") timerAudioContext.resume().catch(() => {});
         } catch (_error) { /* The timer remains usable without Web Audio support. */ }
+      }
+
+      function microRemaining() {
+        if (!microTimer) return 0;
+        return microTimer.remainingMs;
+      }
+
+      function persistMicroTimer() {
+        if (!microTimer?.storageKey) return;
+        try { localStorage.setItem(microTimer.storageKey, String(microRemaining())); }
+        catch (_error) { /* In-memory countdown remains available. */ }
+      }
+
+      function paintMicroTimer() {
+        if (!microTimer) return;
+        const total = Math.ceil(microRemaining() / 1000);
+        byId("micro-timer-countdown").textContent = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        byId("micro-timer-start").disabled = microTimer.running || microTimer.remainingMs <= 0;
+        byId("micro-timer-stop").disabled = !microTimer.running;
+        byId("micro-timer-reset").disabled = false;
+      }
+
+      function startMicroTimer() {
+        if (!microTimer || microTimer.running) return;
+        if (microTimer.remainingMs <= 0) microTimer.remainingMs = microTimer.durationMs;
+        prepareTimerAudio();
+        microTimer.running = true;
+        microTimer.lastTickAt = Date.now();
+        byId("micro-timer-label").textContent = `In corso · ${microTimer.taskId} · ${microTimer.taskTitle}`;
+        paintMicroTimer();
+        persistMicroTimer();
+      }
+
+      function configureMicroTimer(task, planPath, autoStart = false) {
+        const box = byId("micro-timer");
+        const minutes = Number(task?.minutes);
+        if (!task || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
+          persistMicroTimer();
+          box.hidden = true;
+          microTimer = null;
+          return;
+        }
+        box.hidden = false;
+        byId("micro-timer-label").textContent = `Tempo dedicato · ${task.id} · ${task.task}`;
+        const storageKey = `task-schedule-microtimer:${planPath || "default"}:${task.id}`;
+        if (microTimer?.taskId === task.id && microTimer.storageKey === storageKey && microTimer.durationMs === minutes * 60_000) {
+          if (autoStart) startMicroTimer();
+          paintMicroTimer();
+          return;
+        }
+        persistMicroTimer();
+        let remainingMs = minutes * 60_000;
+        try {
+          const saved = Number(localStorage.getItem(storageKey));
+          if (Number.isFinite(saved) && saved >= 0) remainingMs = Math.min(remainingMs, saved);
+        } catch (_error) { /* Start with the configured task duration. */ }
+        microTimer = { taskId: task.id, taskTitle: task.task, storageKey, durationMs: minutes * 60_000, remainingMs, lastTickAt: 0, running: false };
+        paintMicroTimer();
+        if (autoStart) startMicroTimer();
+      }
+
+      function playMicroTimerAlarm() {
+        prepareTimerAudio();
+        if (!timerAudioContext) return;
+        const start = timerAudioContext.currentTime;
+        // A short descending three-note chime, distinct from the Pomodoro bell.
+        for (const [index, frequency] of [784, 587, 440].entries()) {
+          const when = start + index * .24;
+          const oscillator = timerAudioContext.createOscillator();
+          const gain = timerAudioContext.createGain();
+          oscillator.type = "triangle";
+          oscillator.frequency.setValueAtTime(frequency, when);
+          gain.gain.setValueAtTime(.0001, when);
+          gain.gain.exponentialRampToValueAtTime(.13, when + .02);
+          gain.gain.exponentialRampToValueAtTime(.0001, when + .21);
+          oscillator.connect(gain);
+          gain.connect(timerAudioContext.destination);
+          oscillator.start(when);
+          oscillator.stop(when + .22);
+        }
+      }
+
+      function tickMicroTimer() {
+        if (!microTimer?.running) return;
+        const now = Date.now();
+        microTimer.remainingMs = Math.max(0, microTimer.remainingMs - Math.max(0, now - microTimer.lastTickAt));
+        microTimer.lastTickAt = now;
+        if (microRemaining() <= 0) {
+          microTimer.remainingMs = 0;
+          microTimer.running = false;
+          microTimer.lastTickAt = 0;
+          persistMicroTimer();
+          paintMicroTimer();
+          byId("micro-timer-label").textContent = `Tempo scaduto · ${microTimer.taskId}`;
+          playMicroTimerAlarm();
+          return;
+        }
+        paintMicroTimer();
+        persistMicroTimer();
+      }
+
+      function stopMicroTimerForBreak() {
+        if (!microTimer?.running) return;
+        const now = Date.now();
+        microTimer.remainingMs = Math.max(0, microTimer.remainingMs - Math.max(0, now - microTimer.lastTickAt));
+        microTimer.running = false;
+        microTimer.lastTickAt = 0;
+        paintMicroTimer();
+        persistMicroTimer();
+        byId("micro-timer-label").textContent = `Fermo durante la pausa · ${microTimer.taskId}`;
       }
 
       function playTimerBell() {
@@ -497,6 +627,7 @@
           const enteringBreak = advanceTimerPhase();
           playTimerBell();
           if (enteringBreak) {
+            stopMicroTimerForBreak();
             openBreakDialog("", "work-end");
             if (timerConfig.break_messages) runAction("break_message");
           } else {
@@ -620,6 +751,11 @@
         const next = state.tasks.find((task) => task.id === state.next_id && task.status !== "done" && !isWaitingTask(task));
         const selected = focus || next;
         selectedTaskId = selected ? selected.id : null;
+        const enteringFocus = Boolean(focus && focus.id !== lastMicroFocusId);
+        lastMicroFocusId = focus?.id || null;
+        const pomodoroOnBreak = timerState && timerState.phase !== "work";
+        if (pomodoroOnBreak) stopMicroTimerForBreak();
+        configureMicroTimer(selected, planPath, enteringFocus && !pomodoroOnBreak);
         byId("focus-label").textContent = focus ? "Focus attuale" : "Prossimo task";
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
@@ -775,6 +911,17 @@
           editActions.className = "task-edit-actions";
           editActions.append(editTitle, editNote);
           controls.append(prioritySelect, statusSelect, editActions);
+          const minutesInput = document.createElement("input");
+          minutesInput.className = "task-minutes";
+          minutesInput.type = "number";
+          minutesInput.min = "1";
+          minutesInput.max = "180";
+          minutesInput.placeholder = "min —";
+          minutesInput.value = task.minutes && task.minutes !== "-" ? task.minutes : "";
+          minutesInput.setAttribute("aria-label", `Minuti dedicati a ${task.id}; vuoto per disattivare`);
+          minutesInput.title = "Minuti del micro timer; lascia vuoto per disattivarlo";
+          minutesInput.addEventListener("change", () => runAction("minutes", task.id, { minutes: minutesInput.value }));
+          controls.append(minutesInput);
           tools.append(controls);
           const actions = document.createElement("div");
           actions.className = "task-actions";
@@ -910,9 +1057,32 @@
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         runAction("add", null, {
-          task: form.get("task"), pri: form.get("pri"), ctx: form.get("ctx"), mode: form.get("mode")
+          task: form.get("task"), pri: form.get("pri"), ctx: form.get("ctx"), mode: form.get("mode"), minutes: form.get("minutes")
         });
       });
+      byId("micro-timer-start").addEventListener("click", () => {
+        startMicroTimer();
+      });
+      byId("micro-timer-stop").addEventListener("click", () => {
+        if (!microTimer?.running) return;
+        microTimer.running = false;
+        microTimer.lastTickAt = 0;
+        paintMicroTimer();
+        persistMicroTimer();
+      });
+      byId("micro-timer-reset").addEventListener("click", () => {
+        if (!microTimer) return;
+        microTimer.running = false;
+        microTimer.lastTickAt = 0;
+        microTimer.remainingMs = microTimer.durationMs;
+        byId("micro-timer-label").textContent = `Tempo dedicato · ${microTimer.taskId} · ${microTimer.taskTitle}`;
+        paintMicroTimer();
+        persistMicroTimer();
+      });
+      // The task timer runs independently from Pomodoro initialization/state.
+      if (!window.taskScheduleMicroTimerInterval) {
+        window.taskScheduleMicroTimerInterval = window.setInterval(tickMicroTimer, 1000);
+      }
       document.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (byId("next-button").disabled) return;

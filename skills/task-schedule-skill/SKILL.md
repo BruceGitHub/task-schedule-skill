@@ -49,8 +49,8 @@ When any other request uses this skill, check whether `Break messages: on` requi
 
 Use the same active `plan.md` when the user asks for an action from chat:
 
-- Add a task with `plan.py add-task` and a JSON object on stdin (`task`, `priority`, `context`, `mode`, optional `note`).
-- Edit a task with `plan.py edit-task` and a JSON object on stdin (`id` plus any of `title`, `note`, `status`, `priority`).
+- Add a task with `plan.py add-task` and a JSON object on stdin (`task`, `priority`, `context`, `mode`, optional `minutes` and `note`).
+- Edit a task with `plan.py edit-task` and a JSON object on stdin (`id` plus any of `title`, `note`, `status`, `priority`, `minutes`). Use an empty value to disable the optional task micro timer.
 - Change the WIP cap with `plan.py set-wip-limit N`.
 - Change timer durations, bell duration, or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`). `Bell seconds` accepts 1–30; default 7.
 - Create a plan with `plan.py create-plan NAME.md`; when opening a different plan in the UI, start it with that plan's absolute path.
@@ -90,9 +90,9 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 <!-- Choose a configured priority. Context: a shared tag/domain; same context = do in sequence. -->
 <!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
-| ID | Pri | Context | Mode | Task | Status | Notes |
+| ID | Pri | Context | Mode | Task | Status | Minutes | Notes |
 |---|---:|---|---|---|---|---|---|
-| T1 | P1 |  | FAST |  | todo |  |
+| T1 | P1 |  | FAST |  | todo | - |  |
 
 ## Break Messages
 - Update: yes
