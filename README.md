@@ -42,28 +42,20 @@ The skill describes the workflow to the agent. The CLI and UI scripts remain in 
 
 ## Quick start
 
-Run these commands from a project directory containing `plan.md`:
+From a project directory containing `plan.md`, start with:
 
 ```sh
-make where       # Show the current focus
-make active      # List started, unfinished tasks
 make next        # Advance to the next task and mark it in progress
-make take T=T2   # Select a specific task
-make waiting T=T2 # Mark a task as waiting for an agent/result
 make done T2     # Complete a task and advance
 make ui          # Start the local web UI
-make help        # Show command usage
 ```
 
-If the plan does not exist, create one from the template below or create a new plan in the UI. The UI can also create a fresh plan file beside the currently loaded one.
+Use `make help` for the complete command list. If the plan does not exist, create one in the UI.
 
-To run the skill’s Makefile against another project:
+To run the skill from another project, point its Makefile at that project:
 
 ```sh
-TASK_SCHEDULE_REPO=/path/to/task-schedule-skill
-make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" where
-make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" next
-make -f "$TASK_SCHEDULE_REPO/Makefile" -C "$PWD" ui
+PLAN_FILE=/path/to/project/plan.md make -f /path/to/task-schedule-skill/Makefile -C /path/to/project next
 ```
 
 Alternatively, call the Python entry point directly:
@@ -165,83 +157,62 @@ When a user opens the UI or next interacts with the skill, the agent checks the 
 
 ## Fictional plan example
 
-The following is a made-up example for an imaginary visitor kiosk project. Every task, title, note, context, and ID is fictional; it is not taken from anyone’s plan.
+This valid, compact plan uses invented visitor-kiosk tasks and data. Unlisted config settings receive their documented defaults.
 
 ```md
 # Work Session Plan
 
 ## Session
-- Goal: Prepare a demo for the fictional Meadow Gate visitor kiosk
-- Pomodoro: configured in `## Config`
-- WIP limit: 3
-- Current pomodoro: 1
+- Goal: Prepare the fictional Meadow Gate kiosk demo
+- WIP limit: 2
 - Mode: collaborative
 
 ## Config
 - Plan version: v1
-- Priorities: P1=5, P2=3, P3=1
+- Priorities: P1=3, P2=2, P3=1
 - Work minutes: 25
-- Short break minutes: 5
-- Long break minutes: 15
-- Long break every: 4
-- Editor URI: vscode://file
-- Timer bell: on
-- Bell seconds: 7
-- Break messages: on
-- Generate break messages: on
 
 ## Current
-- Focus: T2 (Build a mock visitor counter)
-- Next: T1 (Draft the fictional welcome copy)
-- WIP: 1/3 (T2 in_progress)
-- Last update: 10:15
+- Focus: T2 (Build the mock visitor counter)
+- Next: T1 (Draft fictional welcome copy)
 
 ## Tasks
-<!-- Mode: FAST (stay on it) | LONG (delegate/block, switch while waiting). -->
 <!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->
 | ID | Pri | Context | Mode | Task | Status | Minutes | Notes |
 |---|---:|---|---|---|---|---:|---|
-| T1 | P1 | Demo | FAST | Draft the fictional welcome copy | todo | - | Use the imaginary Meadow Gate name. |
-| T2 | P1 | Demo | LONG | Build a mock visitor counter | in_progress | 40 | Use invented sample counts only. |
-| T3 | P2 | Docs | FAST | Review the made-up setup checklist | waiting_ai | - | Ask a fictional reviewer to check clarity. |
-| T4 | P3 | Demo | FAST | Choose a sample accent color | done | - | Selected fictional fern green. |
+| T1 | P1 | Demo | FAST | Draft fictional welcome copy | todo | - | Use the invented Meadow Gate name. |
+| T2 | P1 | Demo | LONG | Build the mock visitor counter | in_progress | 40 | Use invented sample counts only. |
+| T3 | P2 | Docs | FAST | Review the fictional setup checklist | done | - | - |
 
 ## Break Messages
 - Update: no
 ### Generated
-- [x] Time for a tiny screen break: stretch, sip some water, and let your eyes reset.
 ### Fallback
-- [ ] If you have a dog, offer it a cuddle; otherwise say hello to a plant.
-- [ ] Take a slow breath and relax your shoulders.
+- [ ] Take a short break and look away from the screen.
 
 ## Log
-- [10:00] Created this fictional demo plan.
+- [2026-12-19 10:00:00 +0100] plan:created
 ```
 
 ## Web UI
 
 Start the server with `make ui` from the directory containing the plan. By default, it serves `http://127.0.0.1:8765/` and binds only to localhost.
 
-The UI includes:
+The UI provides:
 
 - A fixed top area with the loaded plan path, current focus, timer, and **Go to task** button.
-- A **?** guide with UI instructions and equivalent chat requests.
-- A **Grafico log** button with a native SVG chart of plan changes and task completions per day for the last 14 days. It uses only Python's standard library and browser SVG; there are no added dependencies.
+- A **?** guide with UI instructions and chat equivalents, plus a dependency-free **Grafico log** SVG chart for changes and completions over the last 14 days.
 - A sticky overview with the next task highlighted in amber, plus a task list with completed tasks moved to the bottom.
 - Controls to add a task and edit its title, note, status, priority, or optional micro timer duration.
 - An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
 - The loaded plan’s path, a copy-path button, and a link that opens the file in the configured editor.
 - **Open plan**, which uses a native file picker to load another Markdown plan.
 - **Create plan**, which creates a new plan beside the current file without overwriting an existing file, then loads it.
-- A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened. At the end of a work interval, a blocking dialog lets you start the break, skip it and begin the next work interval, or close the dialog without changing the stopped break timer.
-- An optional focused-task micro timer. Set its duration in the task’s `Minutes` column or from the UI; it starts when the task becomes the focus, stops during Pomodoro breaks, and uses a distinct short chime at expiry.
-- An optional bell when a timer phase ends and an optional friendly break message. The message and used state are read from and saved into the loaded `plan.md`.
+- A Pomodoro timer that starts stopped, with configurable work/break lengths and a modal choice at each interval end.
+- An optional focused-task micro timer: it starts on focus, stops during Pomodoro breaks, and plays a distinct chime at expiry.
+- Optional Pomodoro bell and friendly break messages, stored with their used flags in the loaded plan.
 
-The pause dialog is modal and blocks the rest of the UI at both work and break completion. At the end of work, **Pausa** starts the break countdown, **Prosegui** skips the break and starts the next work interval, and **Chiudi senza azione** leaves the break timer stopped. At the end of the break, choose **Riprendi il lavoro**, **Ancora pausa**, or **Chiudi senza azione**. The live countdown and these choices are UI-only because timer state is stored in the browser; chat can change timer settings.
-
-The UI edits the selected plan file directly. The plan path is shown in the header so you can confirm which file is open.
-
-Every plan change from UI controls or agent commands is saved through Python and appended to `## Log`. The chart groups new structured log entries by local date and shows both total changes and completed tasks. Older log entries without dates remain visible in the Markdown but are not assigned invented dates in the chart.
+The UI edits the selected plan through Python. Every saved change is timestamped in `## Log`; the chart uses dated entries only. Older undated entries remain visible but are not assigned invented dates. Timer countdowns and pause choices are browser state.
 
 ### Start the UI from an agent chat
 
