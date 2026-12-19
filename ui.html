@@ -22,12 +22,16 @@
       }
       * { box-sizing: border-box; }
       body { margin: 0; min-width: 320px; }
+      body.break-active { overflow: hidden; }
       button { font: inherit; }
       .shell { width: 100%; margin: 0; padding: 20px 24px 32px; }
+      .top-area { position: sticky; top: 0; z-index: 30; margin: -20px -24px 16px; padding: 14px 24px 0; background: var(--paper); }
       header { display: flex; align-items: flex-start; margin-bottom: 18px; }
-      .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+      .brand { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
       .brand-mark { width: 32px; height: 32px; flex: none; color: var(--green); }
       h1 { margin: 0; font-size: clamp(30px, 4vw, 40px); line-height: 1.05; letter-spacing: -0.04em; }
+      .help-button { width: 34px; height: 34px; margin-left: auto; border: 1px solid var(--line); border-radius: 50%; background: white; color: var(--green); font-size: 19px; font-weight: 700; line-height: 1; cursor: pointer; }
+      .help-button:hover { background: var(--green-light); }
       .connection { display: inline-flex; align-items: center; color: var(--muted); font-size: 11px; white-space: nowrap; }
       .connection::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4a9b70; margin-right: 6px; }
       .plan-pathbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
@@ -35,7 +39,7 @@
       .plan-path { min-width: 180px; max-width: min(620px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .path-action { padding: 5px 8px; text-decoration: none; }
       .path-feedback { color: var(--green); font-size: 12px; }
-      .overview { position: sticky; top: 0; align-self: start; z-index: 20; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 200px; background: var(--green); color: white; margin-bottom: 16px; }
+      .overview { display: grid; grid-template-columns: minmax(0, 1fr) 200px; background: var(--green); color: white; margin-bottom: 0; }
       .focus { padding: 15px 18px; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
       .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
       .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
@@ -50,6 +54,32 @@
       .timer-controls button { border: 0; padding: 5px 8px; background: #d6e5dc; color: var(--green); font: inherit; font-size: 12px; cursor: pointer; }
       .timer-controls button:hover { background: white; }
       .timer-controls button:disabled { opacity: .48; cursor: default; }
+      .dialog { width: min(680px, calc(100vw - 28px)); max-height: min(82vh, 760px); margin: auto; border: 1px solid var(--line); padding: 0; color: var(--ink); background: var(--paper); box-shadow: 0 20px 70px #10251c55; }
+      .dialog::backdrop { background: #10251caa; backdrop-filter: blur(3px); }
+      .dialog-content { max-height: min(82vh, 760px); overflow: auto; padding: 22px 24px 26px; }
+      .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0 0 16px; }
+      .dialog-eyebrow { margin: 0 0 5px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+      .dialog-title { margin: 0; font-size: 25px; line-height: 1.15; }
+      .dialog-close { width: 34px; height: 34px; flex: none; border: 0; background: var(--green-light); color: var(--green); font-size: 22px; cursor: pointer; }
+      .help-intro { margin: 0 0 16px; color: var(--muted); line-height: 1.5; }
+      .help-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+      .help-table th, .help-table td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }
+      .help-table th { width: 31%; color: var(--green); font-size: 12px; }
+      .help-table code { padding: 1px 4px; background: #edf1ed; font: inherit; font-weight: 650; }
+      .help-table kbd { padding: 1px 5px; border: 1px solid var(--line); background: #f7f8f5; font: inherit; font-size: 12px; }
+      .break-dialog { width: min(520px, calc(100vw - 28px)); text-align: center; }
+      .break-dialog .dialog-content { padding: 32px 32px 28px; }
+      .break-symbol { display: grid; width: 54px; height: 54px; margin: 0 auto 15px; place-items: center; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 26px; }
+      .break-dialog .dialog-title { font-size: 28px; }
+      .break-message { margin: 14px 0 22px; color: #46534d; font-size: 16px; line-height: 1.55; }
+      .break-actions { display: grid; gap: 8px; }
+      .break-actions button { min-height: 42px; border: 0; padding: 10px 14px; cursor: pointer; }
+      .break-pause { background: var(--green); color: white; font-weight: 700; }
+      .break-pause:hover { background: #174b39; }
+      .break-continue { background: var(--green-light); color: var(--green); font-weight: 650; }
+      .break-continue:hover { background: #d3e4d8; }
+      .break-dismiss { background: transparent; color: var(--muted); }
+      .break-dismiss:hover { color: var(--ink); text-decoration: underline; }
       .primary, .action { border: 0; cursor: pointer; transition: background .15s ease, color .15s ease; }
       .primary { padding: 11px 16px; background: #f5faf6; color: var(--green); font-weight: 650; }
       .primary:hover { background: white; }
@@ -72,7 +102,7 @@
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
-      .active-sidebar { position: sticky; top: 150px; padding: 14px; background: #e8eee8; }
+      .active-sidebar { position: sticky; top: 250px; padding: 14px; background: #e8eee8; }
       .active-sidebar h2 { font-size: 17px; }
       .wip-summary { display: flex; align-items: center; gap: 7px; margin: 8px 0 4px; }
       .wip-label { color: var(--muted); font-size: 13px; }
@@ -88,7 +118,7 @@
       .active-task-meta { color: var(--muted); font-size: 12px; }
       .active-empty { margin: 0; color: var(--muted); font-size: 13px; }
       .task-list { display: grid; gap: 6px; }
-      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: 145px; }
+      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: 265px; }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
@@ -123,7 +153,8 @@
       }
       @media (max-width: 680px) {
         .shell { padding: 14px 12px 24px; }
-        header { margin-bottom: 12px; }
+        .top-area { margin: -14px -12px 14px; padding: 10px 12px 0; }
+        header { margin-bottom: 10px; }
         .brand { gap: 5px 9px; }
         .overview { grid-template-columns: 1fr; margin-bottom: 14px; }
         .focus { min-height: 0; padding: 12px; }
@@ -131,6 +162,9 @@
         .timer-countdown { font-size: 23px; }
         .timer-display { justify-content: flex-start; }
         .plan-path { max-width: calc(100vw - 120px); }
+        .dialog-content { padding: 18px 16px 20px; }
+        .help-table th { width: 28%; }
+        .break-dialog .dialog-content { padding: 26px 20px 22px; }
         .task { grid-template-columns: 1fr; gap: 8px; padding: 10px 12px; }
         .task-tools { justify-items: start; }
         .task-edit-actions, .task-actions { justify-content: flex-start; }
@@ -142,6 +176,7 @@
   </head>
   <body>
     <main class="shell">
+      <div class="top-area">
       <header>
         <div class="brand">
           <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -150,6 +185,7 @@
           </svg>
           <h1>Piano di lavoro</h1>
           <span class="connection" id="connection">Connesso online</span>
+          <button class="help-button" id="help-button" type="button" aria-label="Mostra la guida" title="Guida">?</button>
         </div>
       </header>
 
@@ -188,6 +224,48 @@
           </div>
         </div>
       </section>
+      </div>
+
+      <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+        <div class="dialog-content">
+          <div class="dialog-header">
+            <div>
+              <p class="dialog-eyebrow">Guida rapida</p>
+              <h2 class="dialog-title" id="help-title">Funzioni e comandi chat</h2>
+            </div>
+            <button class="dialog-close" id="help-close" type="button" aria-label="Chiudi guida">×</button>
+          </div>
+          <p class="help-intro">Puoi usare i controlli qui oppure chiedere alla skill in chat: piano, task e configurazione restano nello stesso file Markdown.</p>
+          <table class="help-table">
+            <tbody>
+              <tr><th>Apri o crea un piano</th><td><strong>Apri piano</strong> sceglie un file Markdown; <strong>Crea piano nuovo</strong> crea un file accanto a quello attuale. In chat: “Apri il piano in /percorso/plan.md” oppure “Crea un nuovo piano per …”.</td></tr>
+              <tr><th>Percorso ed editor</th><td><strong>Copia percorso</strong> copia il file caricato; <strong>Apri nell’editor</strong> usa l’editor configurato. In chat: “Mostrami il percorso del piano” oppure “Apri il piano nell’editor”.</td></tr>
+              <tr><th>Prossimo task</th><td><strong>Scegli il prossimo task</strong> avanza nella rotazione; <kbd>Invio</kbd> fa lo stesso quando non stai scrivendo in un campo. In chat: “prossimo task” o “next”.</td></tr>
+              <tr><th>Vai al task</th><td><strong>Vai al task</strong> scorre al focus attuale. Puoi anche selezionare un task dalla lista laterale. In chat: “Dove ero rimasto?” o “Prendi T6”.</td></tr>
+              <tr><th>Aggiungi e modifica</th><td>Usa il modulo per aggiungere un task; sui task puoi modificare titolo, nota, stato e priorità. In chat: “Aggiungi …”, “Modifica il titolo/la nota di T6”, “Metti T6 in attesa”, “Segna T6 completato” o “Imposta la priorità di T6 a P1”.</td></tr>
+              <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
+              <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
+              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa; <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo; <strong>Chiudi senza azione</strong> lascia il timer in pausa fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Campanella e messaggi</th><td>La campanella e i messaggi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
+              <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </dialog>
+
+      <dialog class="dialog break-dialog" id="break-dialog" aria-labelledby="break-title">
+        <div class="dialog-content">
+          <div class="break-symbol" aria-hidden="true">☕</div>
+          <p class="dialog-eyebrow">Pomodoro completato</p>
+          <h2 class="dialog-title" id="break-title">È il momento della pausa</h2>
+          <p class="break-message" id="break-message">Il timer della pausa è pronto. Scegli come proseguire.</p>
+          <div class="break-actions">
+            <button class="break-pause" id="break-pause-button" type="button">Pausa · avvia il timer pausa</button>
+            <button class="break-continue" id="break-continue-button" type="button">Prosegui · salta la pausa</button>
+            <button class="break-dismiss" id="break-dismiss-button" type="button">Chiudi senza azione</button>
+          </div>
+        </div>
+      </dialog>
 
       <div class="content-layout">
       <section aria-labelledby="tasks-heading">
@@ -230,6 +308,7 @@
       const byId = (id) => document.getElementById(id);
       let selectedTaskId = null;
       let currentWipLimit = 3;
+      let timerAudioContext = null;
       let timerConfig = null;
       let timerState = null;
       let timerStorageKey = "";
@@ -304,6 +383,7 @@
       }
 
       function advanceTimerPhase() {
+        const enteringBreak = timerState.phase === "work";
         if (timerState.phase === "work") {
           timerState.completed += 1;
           timerState.phase = timerState.completed % timerConfig.long_break_every === 0 ? "long" : "short";
@@ -315,13 +395,77 @@
         timerState.remainingMs = phaseDuration(timerState.phase);
         persistTimer();
         paintTimer();
+        return enteringBreak;
+      }
+
+      function prepareTimerAudio() {
+        if (!timerConfig?.timer_bell) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        try {
+          timerAudioContext ||= new AudioContextClass();
+          if (timerAudioContext.state === "suspended") timerAudioContext.resume().catch(() => {});
+        } catch (_error) { /* The timer remains usable without Web Audio support. */ }
+      }
+
+      function playTimerBell() {
+        if (!timerConfig?.timer_bell) return;
+        prepareTimerAudio();
+        if (!timerAudioContext) return;
+        const start = timerAudioContext.currentTime;
+        for (const [frequency, delay, volume] of [[880, 0, .12], [1320, .06, .045]]) {
+          const oscillator = timerAudioContext.createOscillator();
+          const gain = timerAudioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, start + delay);
+          gain.gain.setValueAtTime(.0001, start + delay);
+          gain.gain.exponentialRampToValueAtTime(volume, start + delay + .025);
+          gain.gain.exponentialRampToValueAtTime(.0001, start + delay + .8);
+          oscillator.connect(gain);
+          gain.connect(timerAudioContext.destination);
+          oscillator.start(start + delay);
+          oscillator.stop(start + delay + .85);
+        }
+      }
+
+      function openBreakDialog(message = "") {
+        if (message) byId("break-message").textContent = message;
+        else byId("break-message").textContent = "Il timer della pausa è pronto. Scegli come proseguire.";
+        const dialog = byId("break-dialog");
+        if (!dialog.open) {
+          document.body.classList.add("break-active");
+          dialog.showModal();
+        }
+      }
+
+      function startTimer() {
+        prepareTimerAudio();
+        if (timerRemaining() <= 0) timerState.remainingMs = phaseDuration(timerState.phase);
+        timerState.running = true;
+        timerState.deadline = Date.now() + timerState.remainingMs;
+        paintTimer();
+        persistTimer();
+      }
+
+      function skipBreakAndStartWork() {
+        timerState.phase = "work";
+        timerState.remainingMs = phaseDuration("work");
+        timerState.running = true;
+        timerState.deadline = Date.now() + timerState.remainingMs;
+        paintTimer();
+        persistTimer();
       }
 
       function tickTimer() {
         if (!timerState?.running) return;
         if (timerRemaining() <= 0) {
           timerState.remainingMs = 0;
-          advanceTimerPhase();
+          const enteringBreak = advanceTimerPhase();
+          playTimerBell();
+          if (enteringBreak) {
+            openBreakDialog();
+            if (timerConfig.break_messages) runAction("break_message");
+          }
           return;
         }
         paintTimer();
@@ -333,7 +477,9 @@
           work_minutes: state.work_minutes || 25,
           short_break_minutes: state.short_break_minutes || 5,
           long_break_minutes: state.long_break_minutes || 15,
-          long_break_every: state.long_break_every || 4
+          long_break_every: state.long_break_every || 4,
+          timer_bell: state.timer_bell !== false,
+          break_messages: state.break_messages !== false
         };
         const configKey = JSON.stringify(config);
         const storageKey = `task-schedule-timer:${state.plan_path || "default"}`;
@@ -624,6 +770,7 @@
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Errore durante l'aggiornamento.");
           render(data);
+          if (action === "break_message") openBreakDialog(data.break_message || "");
           if (action === "add") {
             byId("task-form").reset();
             const defaultPriority = byId("new-task-priority");
@@ -642,6 +789,8 @@
       byId("next-button").addEventListener("click", () => runAction("next"));
       byId("go-task-button").addEventListener("click", () => goToTask());
       byId("copy-path-button").addEventListener("click", copyPlanPath);
+      byId("help-button").addEventListener("click", () => byId("help-dialog").showModal());
+      byId("help-close").addEventListener("click", () => byId("help-dialog").close());
       byId("open-plan-button").addEventListener("click", () => runAction("open_plan", null));
       byId("wip-decrease").addEventListener("click", () => runAction("wip_limit", null, { wip_limit: currentWipLimit - 1 }));
       byId("wip-increase").addEventListener("click", () => runAction("wip_limit", null, { wip_limit: currentWipLimit + 1 }));
@@ -650,13 +799,17 @@
         if (filename === null) return;
         runAction("create_plan", null, { filename });
       });
-      byId("timer-start").addEventListener("click", () => {
-        if (timerRemaining() <= 0) timerState.remainingMs = phaseDuration(timerState.phase);
-        timerState.running = true;
-        timerState.deadline = Date.now() + timerState.remainingMs;
-        paintTimer();
-        persistTimer();
+      byId("timer-start").addEventListener("click", startTimer);
+      byId("break-pause-button").addEventListener("click", () => {
+        byId("break-dialog").close();
+        startTimer();
       });
+      byId("break-continue-button").addEventListener("click", () => {
+        byId("break-dialog").close();
+        skipBreakAndStartWork();
+      });
+      byId("break-dismiss-button").addEventListener("click", () => byId("break-dialog").close());
+      byId("break-dialog").addEventListener("close", () => document.body.classList.remove("break-active"));
       byId("timer-stop").addEventListener("click", () => {
         timerState.remainingMs = timerRemaining();
         timerState.running = false;

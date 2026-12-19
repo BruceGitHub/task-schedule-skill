@@ -24,6 +24,9 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 - Long break minutes: 15
 - Long break every: 4
 - Editor URI: vscode://file
+- Timer bell: on
+- Break messages: on
+- Generate break messages: on
 
 ## Current (fast path — read this, not the log)
 - Focus: -
@@ -38,10 +41,14 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 | ID | Pri | Context | Mode | Task | Status | Notes |
 |---|---:|---|---|---|---|---|
 
+## Break Messages
+- Update: yes
+### Generated
+### Fallback
+
 ## Log
 - [--:--] Piano creato.
 """
-
 
 def read_plan(path: str) -> str:
     if not os.path.exists(path):
@@ -208,9 +215,57 @@ def update_wip_limit(path: str, limit: int) -> int:
     return limit
 
 
+def update_config_setting(path: str, key: str, value: str) -> str:
+    limits = {
+        "Work minutes": (1, 180),
+        "Short break minutes": (1, 60),
+        "Long break minutes": (1, 120),
+        "Long break every": (1, 20),
+    }
+    flags = {"Timer bell", "Break messages", "Generate break messages"}
+    if key in limits:
+        try:
+            parsed = int(value)
+        except ValueError as error:
+            raise ValueError(f"{key} deve essere un numero.") from error
+        low, high = limits[key]
+        if not low <= parsed <= high:
+            raise ValueError(f"{key} deve essere tra {low} e {high}.")
+        value = str(parsed)
+    elif key in flags:
+        normalized = value.strip().lower()
+        if normalized not in {"on", "off", "true", "false", "yes", "no", "1", "0"}:
+            raise ValueError(f"{key} deve essere on oppure off.")
+        value = "on" if normalized in {"on", "true", "yes", "1"} else "off"
+    else:
+        raise ValueError("Impostazione non modificabile tramite questo comando.")
+
+    md, _ = load(path)
+    config = re.search(r"(?ms)^## Config\s*\n(.*?)(?=^## |\Z)", md)
+    if not config:
+        raise ValueError("Sezione '## Config' non trovata nel piano.")
+    body = config.group(1)
+    item = re.search(r"(?im)^(-\s*" + re.escape(key) + r"\s*:\s*)(.*)$", body)
+    if item:
+        old_value = item.group(2)
+        comment = re.search(r"\s+(<!--.*)$", old_value)
+        suffix = " " + comment.group(1) if comment else ""
+        body = body[:item.start()] + item.group(1) + value + suffix + body[item.end():]
+    else:
+        body = body.rstrip() + f"\n- {key}: {value}\n"
+    md = md[:config.start(1)] + body + md[config.end(1):]
+    write_plan(path, md)
+    return value
+
+
 def get_config_value(md: str, key: str, default: str) -> str:
     match = re.search(r"^\s*-\s*" + re.escape(key) + r":\s*(.*?)\s*$", md, re.IGNORECASE | re.MULTILINE)
     return match.group(1).strip() if match else default
+
+
+def get_config_flag(md: str, key: str, default: bool) -> bool:
+    value = get_config_value(md, key, "on" if default else "off").strip().lower()
+    return value in {"on", "true", "yes", "1", "enabled", "si", "sì"}
 
 
 def parse_priorities(md: str, tasks: list[dict[str, str]] | None = None) -> list[dict[str, int | str]]:
@@ -247,7 +302,179 @@ def plan_config(md: str, tasks: list[dict[str, str]] | None = None) -> dict:
         "long_break_minutes": max(1, min(120, int_or_default(get_config_value(md, "Long break minutes", "15"), 15))),
         "long_break_every": max(1, min(20, int_or_default(get_config_value(md, "Long break every", "4"), 4))),
         "editor_uri": editor_uri,
+        "timer_bell": get_config_flag(md, "Timer bell", True),
+        "break_messages": get_config_flag(md, "Break messages", True),
+        "generate_break_messages": get_config_flag(md, "Generate break messages", True),
     }
+
+
+def break_message_entries(md: str, pool: str = "Generated") -> tuple[bool, list[tuple[str, bool]]]:
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return True, []
+    body = section.group(1)
+    update = re.search(r"(?im)^-\s*Update:\s*(yes|no)\s*$", body)
+    update_needed = update.group(1).lower() == "yes" if update else True
+    subsection = re.search(r"(?ms)^### " + re.escape(pool) + r"\s*\n(.*?)(?=^### |\Z)", body)
+    if not subsection:
+        return update_needed, []
+    entries = [(match.group(2).strip(), match.group(1).lower() == "x")
+               for match in re.finditer(r"(?m)^-\s*\[([ xX])\]\s*(.+?)\s*$", subsection.group(1))]
+    return update_needed, entries
+
+
+def set_break_message_update(md: str, needed: bool) -> str:
+    value = "yes" if needed else "no"
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if section:
+        body = section.group(1)
+        update = re.search(r"(?im)^-\s*Update:\s*(?:yes|no)\s*$", body)
+        if update:
+            body = body[:update.start()] + f"- Update: {value}" + body[update.end():]
+        else:
+            body = f"- Update: {value}\n" + body
+        return md[:section.start(1)] + body + md[section.end(1):]
+    section_text = "## Break Messages\n- Update: " + value + "\n"
+    return md.rstrip() + "\n\n" + section_text
+
+
+def replace_break_messages(md: str, messages: list[str] | None, fallback_messages: list[str] | None = None,
+                           update_needed: bool = False) -> str:
+    clean_messages = ([re.sub(r"\s+", " ", message).strip() for message in messages]
+                      if messages is not None else None)
+    if clean_messages is not None:
+        clean_messages = [message for message in clean_messages if message]
+    clean_fallbacks = ([re.sub(r"\s+", " ", message).strip() for message in fallback_messages]
+                       if fallback_messages is not None else None)
+    if clean_fallbacks is not None:
+        clean_fallbacks = [message for message in clean_fallbacks if message]
+    if not re.search(r"(?m)^## Break Messages\s*$", md):
+        md = md.rstrip() + "\n\n## Break Messages\n- Update: yes\n### Generated\n### Fallback\n"
+    section = re.search(r"(?ms)^## Break Messages\s*\n.*?(?=^## |\Z)", md)
+    if section:
+        body = md[section.start():section.end()]
+        update = re.search(r"(?im)^-\s*Update:\s*(?:yes|no)\s*$", body)
+        if update:
+            body = body[:update.start()] + f"- Update: {'yes' if update_needed else 'no'}" + body[update.end():]
+        else:
+            body = body.replace("## Break Messages\n", "## Break Messages\n- Update: " + ("yes" if update_needed else "no") + "\n", 1)
+        for label, content in (("Generated", clean_messages), ("Fallback", clean_fallbacks)):
+            if content is None:
+                continue
+            subsection_text = f"### {label}\n" + "".join(f"- [ ] {message}\n" for message in content)
+            subsection = re.search(r"(?ms)^### " + label + r"\s*\n.*?(?=^### |\Z)", body)
+            if subsection:
+                body = body[:subsection.start()] + subsection_text + body[subsection.end():]
+            else:
+                body = body.rstrip() + "\n" + subsection_text
+        return md[:section.start()] + body + md[section.end():]
+    body = "## Break Messages\n- Update: " + ("yes" if update_needed else "no") + "\n"
+    for label, content in (("Generated", clean_messages), ("Fallback", clean_fallbacks)):
+        if content is not None:
+            body += f"### {label}\n" + "".join(f"- [ ] {message}\n" for message in content)
+    return md.rstrip() + "\n\n" + body
+
+
+def ensure_break_message_fallback(md: str) -> str:
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return md.rstrip() + "\n\n## Break Messages\n- Update: yes\n### Generated\n### Fallback\n"
+    body = section.group(1)
+    if re.search(r"(?m)^### Fallback\s*$", body):
+        return md
+    return md[:section.end(1)] + "\n### Fallback\n" + md[section.end(1):]
+
+
+def ensure_break_message_config(md: str) -> str:
+    section = re.search(r"(?ms)^## Config\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return md
+    body = section.group(1)
+    defaults = (("Timer bell", "on"), ("Break messages", "on"), ("Generate break messages", "on"))
+    for key, value in defaults:
+        if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
+            body = body.rstrip() + f"\n- {key}: {value}\n"
+    return md[:section.start(1)] + body + md[section.end(1):]
+
+
+def mark_break_message_used(md: str, pool: str, message: str) -> str:
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return md
+    body = section.group(1)
+    subsection = re.search(r"(?ms)^### " + re.escape(pool) + r"\s*\n(.*?)(?=^### |\Z)", body)
+    if not subsection:
+        return md
+    entry = re.search(r"(?m)^-\s*\[ \]\s*" + re.escape(message) + r"\s*$", subsection.group(1))
+    if not entry:
+        return md
+    updated = subsection.group(1)[:entry.start()] + entry.group(0).replace("[ ]", "[x]", 1) + subsection.group(1)[entry.end():]
+    body = body[:subsection.start(1)] + updated + body[subsection.end(1):]
+    return md[:section.start(1)] + body + md[section.end(1):]
+
+
+def reset_break_message_pool(md: str, pool: str) -> str:
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return md
+    body = section.group(1)
+    subsection = re.search(r"(?ms)^### " + re.escape(pool) + r"\s*\n(.*?)(?=^### |\Z)", body)
+    if not subsection:
+        return md
+    updated = re.sub(r"(?m)^(-\s*)\[x\]", r"\1[ ]", subsection.group(1), flags=re.IGNORECASE)
+    body = body[:subsection.start(1)] + updated + body[subsection.end(1):]
+    return md[:section.start(1)] + body + md[section.end(1):]
+
+
+def next_break_message(path: str) -> str | None:
+    md = read_plan(path)
+    settings = plan_config(md, parse_tasks(md))
+    if not settings["break_messages"]:
+        return None
+    md = ensure_break_message_config(ensure_break_message_fallback(md))
+    _, entries = break_message_entries(md, "Generated")
+    if settings["generate_break_messages"]:
+        for message, used in entries:
+            if not used:
+                md = mark_break_message_used(md, "Generated", message)
+                _, remaining = break_message_entries(md, "Generated")
+                if not any(not was_used for _, was_used in remaining):
+                    md = set_break_message_update(md, True)
+                write_plan(path, md)
+                return message
+        md = set_break_message_update(md, True)
+    _, fallback_entries = break_message_entries(md, "Fallback")
+    if not any(not used for _, used in fallback_entries):
+        md = reset_break_message_pool(md, "Fallback")
+        _, fallback_entries = break_message_entries(md, "Fallback")
+        if not settings["generate_break_messages"]:
+            md = set_break_message_update(md, False)
+    for message, used in fallback_entries:
+        if not used:
+            md = mark_break_message_used(md, "Fallback", message)
+            write_plan(path, md)
+            return message
+    write_plan(path, md)
+    return None
+
+
+def update_break_messages(path: str, messages: list[str], fallback_messages: list[str]) -> int:
+    md, tasks = load(path)
+    can_generate = plan_config(md, tasks)["generate_break_messages"]
+    if can_generate and not 1 <= len(messages) <= 20:
+        raise ValueError("Fornisci da 1 a 20 messaggi generati.")
+    if not can_generate and messages:
+        raise ValueError("La generazione dei messaggi è disattivata in plan.md.")
+    if not 1 <= len(fallback_messages) <= 20:
+        raise ValueError("Fornisci da 1 a 20 messaggi di riserva.")
+    all_messages = [*messages, *fallback_messages]
+    clean_messages = [re.sub(r"\s+", " ", message).strip() for message in all_messages]
+    if any(not message or len(message) > 240 for message in clean_messages):
+        raise ValueError("Ogni messaggio deve contenere da 1 a 240 caratteri.")
+    md = ensure_break_message_config(ensure_break_message_fallback(md))
+    md = replace_break_messages(md, messages if can_generate else None, fallback_messages, update_needed=False)
+    write_plan(path, md)
+    return len(messages)
 
 
 def int_or_default(value: str, default: int) -> int:

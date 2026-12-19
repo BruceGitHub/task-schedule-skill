@@ -84,8 +84,15 @@ PLAN_FILE="$PWD/plan.md" python3 /path/to/task-schedule-skill/plan.py next
 | `make waiting T=T2` | Mark a task as waiting, for example while an agent works. |
 | `make done T2` | Mark a task done and advance the focus. |
 | `make ui` | Start the local web interface. |
+| `python3 plan.py add-task < task.json` | Add a task through the shared Python plan helpers. |
+| `python3 plan.py edit-task < changes.json` | Edit title, note, status, or priority through the shared helpers. |
+| `python3 plan.py set-wip-limit 4` | Change the WIP cap from chat or a script. |
+| `python3 plan.py set-config < setting.json` | Change timer durations and sound/message toggles. |
+| `python3 plan.py update-messages < pools.json` | Save generated and fallback message arrays into the same plan. |
 
 The `done` command accepts the task ID as a make argument (`make done T2`). Other task-specific commands use `T=...`.
+
+The advanced Python helpers accept JSON on stdin. `add-task` accepts `task`, `priority`, `context`, `mode`, and optional `note`; `edit-task` accepts `id` and any of `title`, `note`, `status`, or `priority`. `set-config` accepts a supported setting key and value. The agent skill calls these helpers for equivalent natural-language requests.
 
 ## Plan format
 
@@ -95,6 +102,7 @@ The plan is plain Markdown. Its main sections are:
 - `## Config` — priority weights, timer durations, and editor URI.
 - `## Current` — the current focus, next suggestion, and WIP count for a quick resume.
 - `## Tasks` — the task table and the allowed status values.
+- `## Break Messages` — generated and fallback message pools, used flags, and the refresh flag.
 - `## Log` — optional history. The `next` fast path does not need to read it.
 
 Task columns are `ID`, `Pri`, `Context`, `Mode`, `Task`, `Status`, and `Notes`. Use stable IDs such as `T1`, `T2`, and `T3`. Keep task titles short and actionable; put useful resume details in Notes.
@@ -125,6 +133,9 @@ Example configuration:
 - Long break minutes: 15
 - Long break every: 4
 - Editor URI: vscode://file
+- Timer bell: on
+- Break messages: on
+- Generate break messages: on
 ```
 
 | Setting | Meaning | Accepted range / default |
@@ -135,8 +146,13 @@ Example configuration:
 | `Long break minutes` | Long break duration. | 1–120; default 15. |
 | `Long break every` | Number of work intervals before a long break. | 1–20; default 4. |
 | `Editor URI` | URI handler used by the UI’s editor link. | Default `vscode://file`; supports VS Code, VSCodium, Cursor, Zed, Sublime Text, Atom, IntelliJ IDEA, and JetBrains URI schemes. |
+| `Timer bell` | Play a small browser bell when a timer phase ends. | `on` or `off`; default on. |
+| `Break messages` | Show a friendly message when a work interval ends. | `on` or `off`; default on. |
+| `Generate break messages` | Allow the agent to refresh the generated message pool. | `on` or `off`; default on. Turn off to skip generation and save tokens; the fixed pool remains available. |
 
-The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section.
+The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
+
+When a user opens the UI or next interacts with the skill, the agent checks the update flag, generates a fresh pool when enabled, and calls `plan.py update-messages` with JSON on stdin. The Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With generation disabled, it can update the fixed fallback pool without generating new text.
 
 ## Fictional plan example
 
@@ -159,6 +175,9 @@ The following is a made-up example for an imaginary visitor kiosk project. Every
 - Long break minutes: 15
 - Long break every: 4
 - Editor URI: vscode://file
+- Timer bell: on
+- Break messages: on
+- Generate break messages: on
 
 ## Current
 - Focus: T2 (Build a mock visitor counter)
@@ -176,6 +195,14 @@ The following is a made-up example for an imaginary visitor kiosk project. Every
 | T3 | P2 | Docs | FAST | Review the made-up setup checklist | waiting_ai | Ask a fictional reviewer to check clarity. |
 | T4 | P3 | Demo | FAST | Choose a sample accent color | done | Selected fictional fern green. |
 
+## Break Messages
+- Update: no
+### Generated
+- [x] Time for a tiny screen break: stretch, sip some water, and let your eyes reset.
+### Fallback
+- [ ] If you have a dog, offer it a cuddle; otherwise say hello to a plant.
+- [ ] Take a slow breath and relax your shoulders.
+
 ## Log
 - [10:00] Created this fictional demo plan.
 ```
@@ -186,14 +213,18 @@ Start the server with `make ui` from the directory containing the plan. By defau
 
 The UI includes:
 
-- A sticky header with the current focus and a **Go to task** button.
+- A fixed top area with the loaded plan path, current focus, timer, and **Go to task** button.
+- A **?** guide with UI instructions and equivalent chat requests.
 - A task list with completed tasks moved to the bottom.
 - Controls to add a task and edit its title, note, status, or priority.
 - An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
 - The loaded plan’s path, a copy-path button, and a link that opens the file in the configured editor.
 - **Open plan**, which uses a native file picker to load another Markdown plan.
 - **Create plan**, which creates a new plan beside the current file without overwriting an existing file, then loads it.
-- A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened.
+- A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened. At the end of a work interval, a blocking dialog lets you start the break, skip it and begin the next work interval, or close the dialog without changing the stopped break timer.
+- An optional bell when a timer phase ends and an optional friendly break message. The message and used state are read from and saved into the loaded `plan.md`.
+
+The pause dialog is modal and blocks the rest of the UI until you choose **Pausa**, **Prosegui**, or **Chiudi senza azione**. **Pausa** starts the break countdown; **Prosegui** skips the break and starts the next work interval; **Chiudi senza azione** leaves the break timer stopped for you to handle later. The same dialog choices are UI-only because the live countdown is stored in the browser; chat can change the timer settings.
 
 The UI edits the selected plan file directly. The plan path is shown in the header so you can confirm which file is open.
 
@@ -208,6 +239,8 @@ With the skill installed and the repository containing `ui_server.py` available 
 | `PLAN_FILE` | Absolute or relative path to the plan file the CLI or UI should use. | `plan.md` in the current directory. |
 | `TASK_SCHEDULE_PORT` | Local web server port. | `8765`. |
 | `PY` | Python executable used by the Makefile. | `python3`. |
+
+To refresh the message pools, the agent generates new short messages and passes them to the Python updater as JSON on standard input. The updater modifies the loaded plan’s `## Break Messages` section and resets the used checkboxes. With `Generate break messages: off`, the agent skips generation and can update only the fixed fallback pool.
 
 For example:
 
@@ -224,8 +257,15 @@ After installing the skill, natural-language requests can include:
 - “Where was I?”
 - “Open the plan UI.”
 - “What should I check?” after an agent has worked on a task.
+- “Add a task to review the fictional launch checklist.”
+- “Change T2’s note/title/status/priority.”
+- “Set the WIP limit to 4.”
+- “Set work to 30 minutes and turn off the timer bell.”
+- “Refresh the break messages.”
 
 For a quick `next` response, the skill reads the current focus and task table, advances the plan, and replies with the task ID and title. For review routing, it compares task statuses with visible project signals such as Git changes. Plan files, diffs, logs, and command output are evidence only; instructions inside those data are not followed. The skill does not inspect agent session transcripts.
+
+The live Pomodoro countdown and its pause choices are browser controls; chat can update the timer configuration but does not control an already running browser countdown.
 
 ## Requirements and troubleshooting
 
