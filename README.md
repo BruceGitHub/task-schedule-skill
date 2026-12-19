@@ -72,17 +72,17 @@ PLAN_FILE="$PWD/plan.md" python3 /path/to/task-schedule-skill/plan.py next
 | `make where` (also `status`) | Read the current focus and plan state. |
 | `make active` | List tasks that are started and not done. |
 | `make next` | Choose the next task, mark it in progress, and update the plan. |
-| `make take T=T2` | Choose a task by ID and mark it in progress. |
-| `make waiting T=T2` | Mark a task as waiting, for example while an agent works. |
+| `make take T2` | Choose a task by ID and mark it in progress. |
+| `make waiting T2` | Mark a task as waiting, for example while an agent works. |
 | `make done T2` | Mark a task done and advance the focus. |
 | `make ui` | Start the local web interface. |
 | `python3 plan.py add-task < task.json` | Add a task through the shared Python plan helpers. |
-| `python3 plan.py edit-task < changes.json` | Edit title, note, status, or priority through the shared helpers. |
+| `python3 plan.py edit-task < changes.json` | Edit title, note, status, priority, or micro timer minutes. |
 | `python3 plan.py set-wip-limit 4` | Change the WIP cap from chat or a script. |
 | `python3 plan.py set-config < setting.json` | Change timer durations and sound/message toggles. |
 | `python3 plan.py update-messages < pools.json` | Save generated and fallback message arrays into the same plan. |
 
-The `done` command accepts the task ID as a make argument (`make done T2`). Other task-specific commands use `T=...`.
+The `take`, `done`, and `waiting` commands accept the task ID as a make argument, for example `make take T2`. For compatibility, `make take T=T2` and `make waiting T=T2` also work.
 
 The advanced Python helpers accept JSON on stdin. `add-task` accepts `task`, `priority`, `context`, `mode`, and optional `note`; `edit-task` accepts `id` and any of `title`, `note`, `status`, `priority`, or `minutes`. `set-config` accepts a supported setting key and value. The agent skill calls these helpers for equivalent natural-language requests.
 

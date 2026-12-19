@@ -55,7 +55,7 @@ Use the same active `plan.md` when the user asks for an action from chat:
 - Change the WIP cap with `plan.py set-wip-limit N`.
 - Change timer durations, bell duration, or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`). `Bell seconds` accepts 1–30; default 7.
 - Create a plan with `plan.py create-plan NAME.md`; when opening a different plan in the UI, start it with that plan's absolute path.
-- Use `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1` for task flow; respond to requests like “what should I check?” using the review-routing workflow above.
+- Use `make next`, `make take T1`, `make done T1`, and `make waiting T1` for task flow; respond to requests like “what should I check?” using the review-routing workflow above.
 - Refresh message pools with `plan.py update-messages` and JSON on stdin (`generated`, `fallback`).
 
 The live countdown and the pause dialog are browser state, so start/stop/reset and the three pause choices are performed in the UI. Chat can change their settings in `## Config`.
