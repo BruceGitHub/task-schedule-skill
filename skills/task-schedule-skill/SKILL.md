@@ -25,7 +25,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - The `Status:` comment above the task table defines available status values. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
 - `## Config` defines numeric priority weights and Pomodoro durations. Higher priority weights are selected first; the UI reads these values from the same plan.
 - `## Break Messages` stores both generated and fixed fallback messages with per-message used checkboxes. Python helpers update this section in the same plan file.
-- When this repository's CLI is available, use it for state transitions so chat and UI share the same selection and update logic: `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1`. Use `make active` to list active tasks. Run these from the project directory containing `plan.md`; for another project, use `make -f "$SKILL_DIR/Makefile" -C "$PWD" <command>`.
+- When the CLI is available, use it for state transitions so chat and UI share the same selection and update logic. If the plan is outside the CLI repository, set `PLAN_FILE` to its absolute path and invoke the CLI repository's Makefile: `PLAN_FILE="/absolute/path/to/plan.md" make -f "/absolute/path/to/task-schedule-skill/Makefile" next` (and similarly for `take`, `done`, `waiting`, or `active`). Do not assume the skill installation directory contains the CLI files.
 
 ### Open the local UI from chat
 
@@ -104,9 +104,9 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 When the user says `next` (or "prossimo"):
 - **Fast path**: read only `## Current` and the `## Tasks` table. **Do NOT read the Log** (it is optional history).
 - Treat the previously suggested/current task as taken/in corso (mark it `in_progress` if not already).
-- Rank tasks by priority weight (high to low), status order, then table order. Continue after the current task in that ranked cycle, wrap around, and skip completed tasks. This lets every unfinished task get a turn instead of repeatedly selecting the global top-ranked task.
-- **Reply immediately** with only the next task: `ID — task title`.
-- Then update state: set `## Current` (Focus/Next/WIP/Last update) and the task row status. Log append is optional; skip it when speed matters.
+- Advance the plan using the CLI `next` command when available; it selects the task and persists the new Focus/Next before returning. Otherwise rank eligible tasks by priority weight (high to low), then table order; continue after the current focus, wrap around, and skip `done` and waiting tasks. Keep the order stable as statuses change.
+- Before replying, persist the selected task as `Focus`, compute and persist its following eligible task as `Next`, and mark the selected row `in_progress`. Never answer from an unchanged/stale `Current` block; otherwise the same task may be selected again on the next request. Log append is optional.
+- Reply with only the next task: `ID — task title`.
 - `prendo TX` explicitly selects TX (mark in_progress). `TX done/chiuso` marks done. `TX waiting/delegato` marks waiting_ai with expected result.
 - `dove ero rimasto?` -> answer from `## Current` only.
 

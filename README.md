@@ -113,9 +113,9 @@ The template supports `todo`, `in_progress`, `waiting_ai`, `ready_to_check`, `do
 
 ### Priorities and rotation
 
-Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. The rotation ranks tasks by higher priority first, then by status, then by their position in the plan. It advances from the current task through that ranked cycle and wraps around, skipping completed tasks. Each unfinished task gets a turn, so a high-priority task cannot permanently block lower-priority work. Context is useful for grouping related work in the table.
+Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. The rotation uses a stable order: higher priority first, then table order. It advances from the current task through that cycle and wraps around, skipping completed and waiting tasks. Waiting tasks remain visible in the main task list and count toward WIP, but are omitted from the active-task sidebar. Each eligible task gets a turn, so a high-priority task cannot permanently block lower-priority work. Context is useful for grouping related work in the table.
 
-Within each priority, the status order is `ready_to_check`, `blocked`, `todo`, `waiting_ai`, then `in_progress`. Completed tasks are skipped. Status and priority determine the ranked cycle; the current focus determines where the next step starts in that cycle.
+Status determines eligibility for rotation; priorities and table order determine its stable sequence. This prevents a task from jumping ahead again just because its status changed to `in_progress`.
 
 ### WIP limit
 

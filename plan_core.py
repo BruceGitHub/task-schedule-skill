@@ -5,7 +5,6 @@ import datetime
 import os
 import re
 
-STATUS_ORDER = {"ready_to_check": 0, "blocked": 1, "todo": 2, "waiting_ai": 3, "in_progress": 4, "done": 5}
 DEFAULT_STATUSES = ["todo", "in_progress", "waiting_ai", "ready_to_check", "done", "blocked"]
 DEFAULT_PRIORITIES = [("P1", 3), ("P2", 2), ("P3", 1)]
 NEW_PLAN_TEMPLATE = """# Work Session Plan
@@ -186,6 +185,10 @@ def wip_info(tasks: list[dict[str, str]]) -> tuple[int, str]:
     return len(active), ", ".join(f"{task['id']} {task['status']}" for task in active) or "none"
 
 
+def is_waiting(task: dict[str, str]) -> bool:
+    return task["status"].strip().lower() in {"waiting_ai", "waiting", "in attesa"}
+
+
 def get_wip_limit(md: str) -> int:
     match = re.search(r"- WIP limit:\s*(\d+)", md)
     return int(match.group(1)) if match else 3
@@ -207,7 +210,8 @@ def update_wip_limit(path: str, limit: int) -> int:
 
     current = get_current(md)
     focus_id = current.get("focus_id")
-    focus = next((task for task in tasks if task["id"] == focus_id and task["status"] != "done"), None)
+    focus = next((task for task in tasks if task["id"] == focus_id
+                  and task["status"] != "done" and not is_waiting(task)), None)
     priorities = plan_config(md, tasks)["priorities"]
     next_task = pick_after(tasks, focus_id, priorities) if focus else pick_next(tasks, priorities=priorities)
     count, task_ids = wip_info(tasks)
@@ -486,35 +490,28 @@ def int_or_default(value: str, default: int) -> int:
 
 def pick_next(tasks: list[dict[str, str]], current_id: str | None = None,
               priorities: list[dict[str, int | str]] | None = None) -> dict[str, str] | None:
-    candidates = [task for task in tasks if task["status"] != "done"]
+    candidates = [task for task in tasks if task["status"] != "done" and not is_waiting(task)]
     if not candidates:
         return None
     weights = priority_weights(priorities or [dict(name=name, weight=weight) for name, weight in DEFAULT_PRIORITIES])
 
-    def score(task: dict[str, str]) -> tuple[int, int]:
-        status_score = STATUS_ORDER.get(task["status"], 9)
-        if task["id"] == current_id:
-            status_score += 10
-        return -weights.get(task.get("pri", ""), 0), status_score
-
-    return min(candidates, key=score)
+    return min(candidates, key=lambda task: -weights.get(task.get("pri", ""), 0))
 
 
 def pick_after(tasks: list[dict[str, str]], focus_id: str | None,
                priorities: list[dict[str, int | str]] | None = None) -> dict[str, str] | None:
-    if not tasks or all(task["status"] == "done" for task in tasks):
+    if not tasks or all(task["status"] == "done" or is_waiting(task) for task in tasks):
         return None
     weights = priority_weights(priorities or [dict(name=name, weight=weight) for name, weight in DEFAULT_PRIORITIES])
     ranked = sorted(enumerate(tasks), key=lambda entry: (
         -weights.get(entry[1].get("pri", ""), 0),
-        STATUS_ORDER.get(entry[1]["status"], 9),
         entry[0],
     ))
     focus_index = next((index for index, (_, task) in enumerate(ranked)
                         if task["id"] == focus_id), -1)
     for distance in range(1, len(ranked) + 1):
         task = ranked[(focus_index + distance) % len(ranked)][1]
-        if task["status"] != "done":
+        if task["status"] != "done" and not is_waiting(task):
             return task
     return None
 
@@ -533,7 +530,8 @@ def state(path: str) -> dict:
     focus = next((task for task in tasks if task["id"] == focus_id), None)
     next_task = pick_after(tasks, focus_id, settings["priorities"]) if focus_id else pick_next(tasks, priorities=settings["priorities"])
     wip_count, wip_tasks = wip_info(tasks)
-    active_tasks = [task for task in tasks if task["status"] not in {"todo", "done"}]
+    # Waiting tasks still count toward WIP, but are parked outside the active rotation/sidebar.
+    active_tasks = [task for task in tasks if task["status"] not in {"todo", "done"} and not is_waiting(task)]
     weights = priority_weights(settings["priorities"])
     active_tasks.sort(key=lambda task: -weights.get(task["pri"], 0))
     return {"tasks": tasks, "active": active_tasks,

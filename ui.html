@@ -322,6 +322,7 @@
         todo: "Da fare", in_progress: "In corso", waiting_ai: "In attesa",
         ready_to_check: "Da verificare", blocked: "Bloccato", done: "Completato"
       };
+      const isWaitingTask = (task) => ["waiting_ai", "waiting", "in attesa"].includes(String(task.status).trim().toLowerCase());
 
       function addText(parent, tag, className, value) {
         const element = document.createElement(tag);
@@ -552,7 +553,6 @@
         byId("connection").textContent = "Connesso online";
         currentWipLimit = state.wip_limit;
         byId("wip-number").textContent = `${state.wip}/${state.wip_limit}`;
-        byId("wip-caption").textContent = `${state.active.length} task attivi`;
         byId("wip-decrease").disabled = currentWipLimit <= 1;
         byId("wip-increase").disabled = currentWipLimit >= 99;
         byId("task-count").textContent = `${state.tasks.length} task`;
@@ -581,10 +581,12 @@
 
         const activeList = byId("active-task-list");
         activeList.replaceChildren();
-        if (!state.active.length) {
+        const activeTasks = state.active.filter((task) => task.status !== "todo" && task.status !== "done" && !isWaitingTask(task));
+        byId("wip-caption").textContent = `${activeTasks.length} task attivi`;
+        if (!activeTasks.length) {
           addText(activeList, "p", "active-empty", "Nessun task avviato");
         } else {
-          for (const task of state.active) {
+          for (const task of activeTasks) {
             const link = document.createElement("a");
             link.className = "active-task-link";
             link.href = `#task-${task.id}`;
@@ -599,8 +601,8 @@
           }
         }
 
-        const focus = state.tasks.find((task) => task.id === state.focus_id && task.status !== "done");
-        const next = state.tasks.find((task) => task.id === state.next_id && task.status !== "done");
+        const focus = state.tasks.find((task) => task.id === state.focus_id && task.status !== "done" && !isWaitingTask(task));
+        const next = state.tasks.find((task) => task.id === state.next_id && task.status !== "done" && !isWaitingTask(task));
         const selected = focus || next;
         selectedTaskId = selected ? selected.id : null;
         byId("focus-label").textContent = focus ? "Focus attuale" : "Prossimo task";
@@ -608,7 +610,7 @@
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
         byId("focus-detail").textContent = selected ? `${selected.pri} · ${selectedWeight} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
         window.requestAnimationFrame(updateStickyOffset);
-        byId("next-button").disabled = state.tasks.every((task) => task.status === "done");
+        byId("next-button").disabled = !state.next_id;
         byId("go-task-button").disabled = !selectedTaskId;
 
         const list = byId("task-list");
