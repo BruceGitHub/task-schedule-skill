@@ -151,6 +151,12 @@ class Handler(BaseHTTPRequestHandler):
                 core.update_priority(PLAN, task_id, str(data.get("priority", "")))
             elif action == "wip_limit":
                 core.update_wip_limit(PLAN, data.get("wip_limit"))
+            elif action == "reload_config":
+                initialized = core.ensure_plan_config(PLAN)
+                response = core.state(PLAN)
+                response["config_initialized"] = initialized
+                self._json(response)
+                return
             elif action == "break_message":
                 response = core.state(PLAN)
                 response["break_message"] = core.next_break_message(PLAN)
@@ -170,6 +176,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    try:
+        if core.ensure_plan_config(PLAN):
+            print(f"Configurazione predefinita aggiunta a {os.path.abspath(PLAN)}")
+    except OSError as error:
+        print(f"[ui] Configurazione non inizializzata in {os.path.abspath(PLAN)}: {error}")
     server = HTTPServer((HOST, PORT), Handler)
     print(f"UI del piano: http://{HOST}:{PORT}/")
     print(f"Piano: {os.path.abspath(PLAN)}")

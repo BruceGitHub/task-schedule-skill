@@ -262,6 +262,49 @@ def update_config_setting(path: str, key: str, value: str) -> str:
     return value
 
 
+def ensure_plan_config(path: str) -> bool:
+    """Add missing plan-backed settings to older plans without replacing user values."""
+    md = read_plan(path)
+    original = md
+    defaults = [
+        ("Priorities", "P1=3, P2=2, P3=1"),
+        ("Work minutes", "25"),
+        ("Short break minutes", "5"),
+        ("Long break minutes", "15"),
+        ("Long break every", "4"),
+        ("Editor URI", "vscode://file"),
+        ("Timer bell", "on"),
+        ("Break messages", "on"),
+        ("Generate break messages", "on"),
+    ]
+    section = re.search(r"(?ms)^## Config\s*\n(.*?)(?=^## |\Z)", md)
+    if section:
+        body = section.group(1)
+        for key, value in defaults:
+            if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
+                body = body.rstrip() + f"\n- {key}: {value}\n"
+        md = md[:section.start(1)] + body + md[section.end(1):]
+    else:
+        block = "## Config\n" + "".join(f"- {key}: {value}\n" for key, value in defaults)
+        marker = re.search(r"(?m)^## (?:Current|Tasks)\b", md)
+        if marker:
+            before, after = md[:marker.start()].rstrip(), md[marker.start():].lstrip("\n")
+            md = before + "\n\n" + block + "\n" + after
+        else:
+            md = md.rstrip() + "\n\n" + block
+
+    if not re.search(r"(?im)^<!--\s*Status\s*:", md):
+        default_statuses = "<!-- Status: todo | in_progress | waiting_ai | ready_to_check | done | blocked -->"
+        mode_comment = re.search(r"(?m)^<!--\s*Mode:.*-->\s*$", md)
+        tasks_heading = re.search(r"(?m)^## Tasks\s*$", md)
+        insert_at = mode_comment.end() if mode_comment else tasks_heading.end() if tasks_heading else len(md)
+        md = md[:insert_at] + "\n" + default_statuses + md[insert_at:]
+
+    if md != original:
+        write_plan(path, md)
+    return md != original
+
+
 def get_config_value(md: str, key: str, default: str) -> str:
     match = re.search(r"^\s*-\s*" + re.escape(key) + r":\s*(.*?)\s*$", md, re.IGNORECASE | re.MULTILINE)
     return match.group(1).strip() if match else default

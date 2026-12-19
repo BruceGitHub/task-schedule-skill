@@ -231,6 +231,7 @@
             <button id="timer-start" type="button" disabled>Avvia</button>
             <button id="timer-stop" type="button" disabled>Stop</button>
             <button id="timer-reset" type="button" disabled>Reset</button>
+            <button id="timer-config-refresh" type="button">Ricarica configurazione</button>
           </div>
         </div>
       </section>
@@ -255,7 +256,7 @@
               <tr><th>Aggiungi e modifica</th><td>Usa il modulo per aggiungere un task; sui task puoi modificare titolo, nota, stato e priorità. In chat: “Aggiungi …”, “Modifica il titolo/la nota di T6”, “Metti T6 in attesa”, “Segna T6 completato” o “Imposta la priorità di T6 a P1”.</td></tr>
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
-              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e i messaggi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
             </tbody>
@@ -795,10 +796,19 @@
 
       async function refreshTimerConfig() {
         try {
-          const response = await fetch("/api/state", { cache: "no-store" });
-          if (!response.ok) return;
-          configureTimer(await response.json());
-        } catch (_error) { /* Keep the last known timer settings while offline. */ }
+          const response = await fetch("/api/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "reload_config" })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Configurazione non ricaricata.");
+          render(data);
+          return data.config_initialized;
+        } catch (error) {
+          byId("message").textContent = error.message;
+          throw error;
+        }
       }
 
       async function runAction(action, id, fields = {}) {
@@ -832,6 +842,21 @@
       }
 
       byId("next-button").addEventListener("click", () => runAction("next"));
+      byId("timer-config-refresh").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = "Ricarica in corso…";
+        try {
+          const initialized = await refreshTimerConfig();
+          button.textContent = initialized ? "Impostazioni aggiunte al plan.md" : "Configurazione ricaricata";
+        } catch (_error) {
+          button.textContent = "Ricarica non riuscita";
+        }
+        window.setTimeout(() => {
+          button.textContent = "Ricarica configurazione";
+          button.disabled = false;
+        }, 2200);
+      });
       byId("go-task-button").addEventListener("click", () => goToTask());
       byId("copy-path-button").addEventListener("click", copyPlanPath);
       byId("help-button").addEventListener("click", () => byId("help-dialog").showModal());
@@ -891,12 +916,6 @@
       });
       window.addEventListener("resize", updateStickyOffset);
       loadState();
-      window.setInterval(() => {
-        if (!document.hidden) refreshTimerConfig();
-      }, 5000);
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) refreshTimerConfig();
-      });
     </script>
   </body>
 </html>
