@@ -1,6 +1,8 @@
 ---
 name: task-schedule-skill
 description: Plan and run AI-assisted work sessions using the Human-time/AI-time method (Pomodoro, FAST/LONG tasks, priority+context, WIP limit, suspension/resume tracking). Use when the user asks to schedule/plan a work session, prioritize tasks, decide what to do next, asks to open or view the plan in its local web UI, or asks "what should I check?" / "what to review?" / "what's next?" after delegating work to agents or models. Also use to update the plan based on current progress by reading the plan file and visible agent/work signals (git changes, modified files, task status).
+metadata:
+  version: "1.0.0"
 ---
 
 # Task Schedule Skill
