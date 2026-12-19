@@ -793,6 +793,14 @@
         }
       }
 
+      async function refreshTimerConfig() {
+        try {
+          const response = await fetch("/api/state", { cache: "no-store" });
+          if (!response.ok) return;
+          configureTimer(await response.json());
+        } catch (_error) { /* Keep the last known timer settings while offline. */ }
+      }
+
       async function runAction(action, id, fields = {}) {
         const payload = { action, id, ...fields };
         byId("message").textContent = "Aggiornamento…";
@@ -883,6 +891,12 @@
       });
       window.addEventListener("resize", updateStickyOffset);
       loadState();
+      window.setInterval(() => {
+        if (!document.hidden) refreshTimerConfig();
+      }, 5000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshTimerConfig();
+      });
     </script>
   </body>
 </html>
