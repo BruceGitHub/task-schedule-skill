@@ -29,6 +29,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - `Plan version` inside `## Config` identifies the plan schema for migrations. An unversioned plan is v1; preserve its values and add only missing v1 defaults. Do not rewrite a plan whose version is newer than the supported schema.
 - `## Break Messages` stores both generated and fixed fallback messages with per-message used checkboxes. Python helpers update this section in the same plan file.
 - When the CLI is available, use it for state transitions so chat and UI share the same selection and update logic. If the plan is outside the CLI repository, set `PLAN_FILE` to its absolute path and invoke the CLI repository's Makefile: `PLAN_FILE="/absolute/path/to/plan.md" make -f "/absolute/path/to/task-schedule-skill/Makefile" next` (and similarly for `take`, `done`, `waiting`, or `active`). Do not assume the skill installation directory contains the CLI files.
+- Route every plan change made by the agent through the Python CLI/helpers, just as UI actions do. The shared writer appends a timestamped activity entry to `## Log` for every saved plan change; do not edit the Markdown directly for normal task or configuration updates.
 
 ### Open the local UI from chat
 
@@ -107,10 +108,10 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 
 ### 0) "Next" rotation (default loop, FAST PATH)
 When the user says `next` (or "prossimo"):
-- **Fast path**: read only `## Current` and the `## Tasks` table. **Do NOT read the Log** (it is optional history).
+- **Fast path**: read only `## Current` and the `## Tasks` table. **Do NOT read the Log** to choose the next task; it is retained as activity history and for the UI chart.
 - Treat the previously suggested/current task as taken/in corso (mark it `in_progress` if not already).
 - Advance the plan using the CLI `next` command when available; it selects the task and persists the new Focus/Next before returning. Otherwise rank eligible tasks by priority weight (high to low), then table order; continue after the current focus, wrap around, and skip `done` and waiting tasks. Keep the order stable as statuses change.
-- Before replying, persist the selected task as `Focus`, compute and persist its following eligible task as `Next`, and mark the selected row `in_progress`. Never answer from an unchanged/stale `Current` block; otherwise the same task may be selected again on the next request. Log append is optional.
+- Before replying, persist the selected task as `Focus`, compute and persist its following eligible task as `Next`, and mark the selected row `in_progress`. Never answer from an unchanged/stale `Current` block; otherwise the same task may be selected again on the next request. Python appends the activity log entry automatically.
 - Reply with only the next task: `ID — task title`.
 - `prendo TX` explicitly selects TX (mark in_progress). `TX done/chiuso` marks done. `TX waiting/delegato` marks waiting_ai with expected result.
 - `dove ero rimasto?` -> answer from `## Current` only.
@@ -147,13 +148,13 @@ When the user asks what to check/review/verify, or what to do next:
    3. `in_progress` FAST item (continue the iteration).
    4. Next `todo` by priority/context if WIP allows.
    - Respect **WIP limit**: if WIP is full, recommend closing/checking an open task before starting a new one. Report current WIP = count of `in_progress|waiting_ai|ready_to_check|blocked`.
-5. **Update `plan.md`** (statuses and a log entry with timestamp; update `Notes` only when needed).
+5. **Update `plan.md` through Python helpers** (statuses and other relevant plan fields). The shared writer adds a timestamped log entry automatically; update `Notes` only when needed.
 6. **Answer clearly** with:
    - Only the next task ID and title. Keep the answer short; omit the task's notes and verification details.
 
 ### 3) Progress update / re-plan
 
-- On any status change, update the row and append a Log line. Add context to `Notes` only when it will help resume the task.
+- On any status change, use the Python helper to update the row; it appends the timestamped Log line. Add context to `Notes` only when it will help resume the task.
 - When moving a task to `waiting_ai` (LONG), note what was delegated and the expected result in `Notes` or the Log only when it will help resume the work.
 - When a FAST becomes LONG: keep the task ID, switch Mode to LONG, set status `waiting_ai` or `todo` as appropriate, add suspension point in Notes, and re-order.
 - When closing a task (`done`), confirm the verification that justified closing (test passed, diff reviewed, behavior confirmed).

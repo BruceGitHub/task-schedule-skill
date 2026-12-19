@@ -76,6 +76,13 @@
       .help-table th { width: 31%; color: var(--green); font-size: 12px; }
       .help-table code { padding: 1px 4px; background: #edf1ed; font: inherit; font-weight: 650; }
       .help-table kbd { padding: 1px 5px; border: 1px solid var(--line); background: #f7f8f5; font: inherit; font-size: 12px; }
+      .activity-chart { display: block; width: 100%; height: auto; overflow: visible; }
+      .activity-chart text { fill: var(--muted); font: 12px sans-serif; }
+      .activity-chart .chart-grid { stroke: var(--line); stroke-width: 1; }
+      .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 14px; color: var(--muted); font-size: 13px; }
+      .chart-key { display: inline-flex; align-items: center; gap: 6px; }
+      .chart-swatch { width: 12px; height: 12px; display: inline-block; }
+      .chart-note { min-height: 22px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
       .break-dialog { width: min(520px, calc(100vw - 28px)); text-align: center; }
       .break-dialog .dialog-content { padding: 32px 32px 28px; }
       .break-symbol { display: grid; width: 54px; height: 54px; margin: 0 auto 15px; place-items: center; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 26px; }
@@ -270,13 +277,32 @@
               <tr><th>Vai al task</th><td><strong>Vai al task</strong> scorre al focus attuale. Puoi anche selezionare un task dalla lista laterale. In chat: “Dove ero rimasto?” o “Prendi T6”.</td></tr>
               <tr><th>Aggiungi e modifica</th><td>Usa il modulo per aggiungere un task; sui task puoi modificare titolo, nota, stato e priorità. In chat: “Aggiungi …”, “Modifica il titolo/la nota di T6”, “Metti T6 in attesa”, “Segna T6 completato” o “Imposta la priorità di T6 a P1”.</td></tr>
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
+              <tr><th>Grafico log</th><td><strong>Grafico log</strong> mostra le modifiche al piano e i task completati per giorno negli ultimi 14 giorni. Ogni aggiornamento fatto dalla UI o dalla chat passa da Python e aggiunge una voce datata a <code>## Log</code>. Le vecchie righe senza data restano nel piano ma non vengono attribuite a giorni inventati.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
               <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
-              <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Sul task in focus compare <strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong>; allo scadere suona un breve avviso diverso dal Pomodoro. Il timer parte fermo. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
+              <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Parte quando il task diventa il focus, si ferma durante le pause Pomodoro e resta fermo dopo la pausa finché non lo riprendi o entra in focus un altro task. Allo scadere suona un breve avviso diverso dal Pomodoro. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
             </tbody>
           </table>
+        </div>
+      </dialog>
+
+      <dialog class="dialog" id="activity-dialog" aria-labelledby="activity-title">
+        <div class="dialog-content">
+          <div class="dialog-header">
+            <div>
+              <p class="dialog-eyebrow">Storico piano · ultimi 14 giorni</p>
+              <h2 class="dialog-title" id="activity-title">Attività dal log</h2>
+            </div>
+            <button class="dialog-close" id="activity-close" type="button" aria-label="Chiudi grafico">×</button>
+          </div>
+          <p class="chart-note" id="activity-note"></p>
+          <div class="chart-legend" aria-label="Legenda">
+            <span class="chart-key"><span class="chart-swatch" style="background:#28634b"></span>Modifiche al piano</span>
+            <span class="chart-key"><span class="chart-swatch" style="background:#d59a3d"></span>Task completati</span>
+          </div>
+          <svg class="activity-chart" id="activity-chart" viewBox="0 0 720 300" role="img" aria-label="Modifiche e completamenti per giorno"></svg>
         </div>
       </dialog>
 
@@ -299,6 +325,7 @@
         <div class="list-head">
           <h2 id="tasks-heading">Tutti i task</h2>
           <span class="count" id="task-count"></span>
+          <button class="action" id="activity-button" type="button">Grafico log</button>
         </div>
         <p class="message" id="message" role="status" aria-live="polite"></p>
         <form class="task-form" id="task-form">
@@ -337,6 +364,7 @@
     <script>
       const byId = (id) => document.getElementById(id);
       let selectedTaskId = null;
+      let latestState = null;
       let currentWipLimit = 3;
       let timerAudioContext = null;
       let breakDialogMode = "work-end";
@@ -359,6 +387,47 @@
         element.textContent = value || "";
         parent.append(element);
         return element;
+      }
+
+      function renderActivityChart(state) {
+        const svg = byId("activity-chart");
+        svg.replaceChildren();
+        const history = state?.activity_by_day || [];
+        const totalChanges = history.reduce((total, item) => total + item.changes, 0);
+        const totalCompleted = history.reduce((total, item) => total + item.completed, 0);
+        byId("activity-note").textContent = totalChanges
+          ? `${totalChanges} modifiche registrate · ${totalCompleted} task completati. Il log storico senza data non è incluso.`
+          : "Nessuna modifica datata nel periodo. Le nuove modifiche verranno registrate automaticamente da Python.";
+
+        const namespace = "http://www.w3.org/2000/svg";
+        const make = (name, attributes, text = "") => {
+          const element = document.createElementNS(namespace, name);
+          for (const [key, value] of Object.entries(attributes || {})) element.setAttribute(key, value);
+          if (text) element.textContent = text;
+          svg.append(element);
+          return element;
+        };
+        const left = 44, right = 706, top = 18, bottom = 250;
+        const plotHeight = bottom - top;
+        const maxValue = Math.max(1, ...history.flatMap((item) => [item.changes, item.completed]));
+        const gridTicks = Math.min(4, maxValue);
+        for (let tick = 0; tick <= gridTicks; tick += 1) {
+          const value = Math.round(maxValue * tick / gridTicks);
+          const y = bottom - plotHeight * value / maxValue;
+          make("line", { x1: left, y1: y, x2: right, y2: y, class: "chart-grid" });
+          make("text", { x: left - 8, y: y + 4, "text-anchor": "end" }, String(value));
+        }
+        const step = (right - left) / Math.max(1, history.length);
+        const barWidth = Math.min(12, step * .28);
+        history.forEach((item, index) => {
+          const center = left + step * (index + .5);
+          for (const [offset, value, color] of [[-barWidth / 2, item.changes, "#28634b"], [barWidth / 2, item.completed, "#d59a3d"]]) {
+            const height = plotHeight * value / maxValue;
+            make("rect", { x: center + offset, y: bottom - height, width: barWidth, height, fill: color, rx: 1 });
+          }
+          const date = item.date.slice(5).replace("-", "/");
+          make("text", { x: center, y: 272, "text-anchor": "middle", "font-size": "10" }, date);
+        });
       }
 
       function updateStickyOffset() {
@@ -694,6 +763,7 @@
       }
 
       function render(state) {
+        latestState = state;
         updateStickyOffset();
         byId("message").textContent = "";
         byId("connection").textContent = "Connesso online";
@@ -703,6 +773,7 @@
         byId("wip-increase").disabled = currentWipLimit >= 99;
         byId("task-count").textContent = `${state.tasks.length} task`;
         configureTimer(state);
+        if (byId("activity-dialog").open) renderActivityChart(state);
         const planPath = state.plan_path || "";
         byId("plan-path").textContent = planPath;
         byId("plan-path").title = planPath;
@@ -1012,6 +1083,11 @@
         }, 2200);
       });
       byId("go-task-button").addEventListener("click", () => goToTask());
+      byId("activity-button").addEventListener("click", () => {
+        renderActivityChart(latestState);
+        byId("activity-dialog").showModal();
+      });
+      byId("activity-close").addEventListener("click", () => byId("activity-dialog").close());
       byId("copy-path-button").addEventListener("click", copyPlanPath);
       byId("help-button").addEventListener("click", () => byId("help-dialog").showModal());
       byId("help-close").addEventListener("click", () => byId("help-dialog").close());

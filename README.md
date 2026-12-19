@@ -92,7 +92,7 @@ PLAN_FILE="$PWD/plan.md" python3 /path/to/task-schedule-skill/plan.py next
 
 The `done` command accepts the task ID as a make argument (`make done T2`). Other task-specific commands use `T=...`.
 
-The advanced Python helpers accept JSON on stdin. `add-task` accepts `task`, `priority`, `context`, `mode`, and optional `note`; `edit-task` accepts `id` and any of `title`, `note`, `status`, or `priority`. `set-config` accepts a supported setting key and value. The agent skill calls these helpers for equivalent natural-language requests.
+The advanced Python helpers accept JSON on stdin. `add-task` accepts `task`, `priority`, `context`, `mode`, and optional `note`; `edit-task` accepts `id` and any of `title`, `note`, `status`, `priority`, or `minutes`. `set-config` accepts a supported setting key and value. The agent skill calls these helpers for equivalent natural-language requests.
 
 ## Plan format
 
@@ -103,9 +103,11 @@ The plan is plain Markdown. Its main sections are:
 - `## Current` — the current focus, next suggestion, and WIP count for a quick resume.
 - `## Tasks` — the task table and the allowed status values.
 - `## Break Messages` — generated and fallback message pools, used flags, and the refresh flag.
-- `## Log` — optional history. The `next` fast path does not need to read it.
+- `## Log` — timestamped activity history used by the UI chart. Python appends an entry whenever it saves a plan change.
 
-Task columns are `ID`, `Pri`, `Context`, `Mode`, `Task`, `Status`, and `Notes`. Use stable IDs such as `T1`, `T2`, and `T3`. Keep task titles short and actionable; put useful resume details in Notes.
+Task columns are `ID`, `Pri`, `Context`, `Mode`, `Task`, `Status`, optional `Minutes`, and `Notes`. Use stable IDs such as `T1`, `T2`, and `T3`. Keep task titles short and actionable; put useful resume details in Notes.
+
+All changes made through the UI or the agent go through the Python plan helpers. Each saved change adds a timestamped entry to `## Log`, including task additions, edits, status transitions, configuration changes, and session updates. Older free-form entries remain intact. Since they lack dates and structured event names, the chart does not infer historical counts from them.
 
 ### Statuses
 
@@ -157,7 +159,7 @@ Example configuration:
 
 The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Settings come from that plan’s `## Config` section. `Plan version` identifies its schema; plans without it are interpreted as v1. On server startup, v1 migrations add missing defaults to the loaded Markdown while preserving existing values. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
 
-Each task may include an optional `Minutes` table value (1–180). When the focused task has a value, the UI shows a separate micro timer with Start, Stop, and Reset controls. It starts stopped, remembers its remaining time in the browser for that plan and task, and plays a short chime distinct from the Pomodoro bell when it expires. Leave the field blank or use `-` to disable it. The optional column is backward-compatible and does not change the plan schema version.
+Each task may include an optional `Minutes` table value (1–180). When the focused task has a value, the UI shows a separate micro timer. It starts automatically when that task becomes the focus, stops during Pomodoro breaks, and stays stopped after a break until resumed or the next focused task starts. Its remaining time is stored in the browser for that plan and task; at expiry it plays a short chime distinct from the Pomodoro bell. Leave the field blank or use `-` to disable it. The optional column is backward-compatible and does not change the plan schema version.
 
 When a user opens the UI or next interacts with the skill, the agent checks the update flag, generates a fresh pool when enabled, and calls `plan.py update-messages` with JSON on stdin. The Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With generation disabled, it can update the fixed fallback pool without generating new text.
 
@@ -224,6 +226,7 @@ The UI includes:
 
 - A fixed top area with the loaded plan path, current focus, timer, and **Go to task** button.
 - A **?** guide with UI instructions and equivalent chat requests.
+- A **Grafico log** button with a native SVG chart of plan changes and task completions per day for the last 14 days. It uses only Python's standard library and browser SVG; there are no added dependencies.
 - A sticky overview with the next task highlighted in amber, plus a task list with completed tasks moved to the bottom.
 - Controls to add a task and edit its title, note, status, priority, or optional micro timer duration.
 - An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
@@ -231,12 +234,14 @@ The UI includes:
 - **Open plan**, which uses a native file picker to load another Markdown plan.
 - **Create plan**, which creates a new plan beside the current file without overwriting an existing file, then loads it.
 - A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened. At the end of a work interval, a blocking dialog lets you start the break, skip it and begin the next work interval, or close the dialog without changing the stopped break timer.
-- An optional focused-task micro timer. Set its duration in the task’s `Minutes` column or from the UI; it starts stopped and uses a distinct short chime at expiry.
+- An optional focused-task micro timer. Set its duration in the task’s `Minutes` column or from the UI; it starts when the task becomes the focus, stops during Pomodoro breaks, and uses a distinct short chime at expiry.
 - An optional bell when a timer phase ends and an optional friendly break message. The message and used state are read from and saved into the loaded `plan.md`.
 
 The pause dialog is modal and blocks the rest of the UI at both work and break completion. At the end of work, **Pausa** starts the break countdown, **Prosegui** skips the break and starts the next work interval, and **Chiudi senza azione** leaves the break timer stopped. At the end of the break, choose **Riprendi il lavoro**, **Ancora pausa**, or **Chiudi senza azione**. The live countdown and these choices are UI-only because timer state is stored in the browser; chat can change timer settings.
 
 The UI edits the selected plan file directly. The plan path is shown in the header so you can confirm which file is open.
+
+Every plan change from UI controls or agent commands is saved through Python and appended to `## Log`. The chart groups new structured log entries by local date and shows both total changes and completed tasks. Older log entries without dates remain visible in the Markdown but are not assigned invented dates in the chart.
 
 ### Start the UI from an agent chat
 

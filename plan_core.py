@@ -49,7 +49,6 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 ### Fallback
 
 ## Log
-- [--:--] Piano creato.
 """
 
 def read_plan(path: str) -> str:
@@ -61,8 +60,99 @@ def read_plan(path: str) -> str:
 
 def write_plan(path: str, content: str) -> None:
     content = normalize_plan(content)
+    previous = read_plan(path) if os.path.exists(path) else ""
+    if content == previous:
+        return
+    entries = describe_plan_changes(previous, content) if previous else ["plan:created"]
+    content = append_activity_log(content, entries)
     with open(path, "w", encoding="utf-8") as file:
         file.write(content)
+
+
+def _section_body(md: str, heading: str) -> str:
+    match = re.search(r"(?ms)^## " + re.escape(heading) + r"\b[^\n]*\n(.*?)(?=^## |\Z)", md)
+    return match.group(1) if match else ""
+
+
+def _config_values(md: str) -> dict[str, str]:
+    values = {}
+    for line in _section_body(md, "Config").splitlines():
+        item = re.match(r"^\s*-\s*([^:]+):\s*(.*?)\s*$", line)
+        if item:
+            values[item.group(1).strip()] = item.group(2).strip()
+    return values
+
+
+def describe_plan_changes(previous: str, updated: str) -> list[str]:
+    """Describe plan edits as compact, machine-readable activity log entries."""
+    entries: list[str] = []
+    old_tasks = {task["id"]: task for task in parse_tasks(previous)}
+    new_tasks = {task["id"]: task for task in parse_tasks(updated)}
+    for task_id in dict.fromkeys([*old_tasks, *new_tasks]):
+        old, new = old_tasks.get(task_id), new_tasks.get(task_id)
+        if old is None:
+            entries.append(f"task:{task_id} added")
+            continue
+        if new is None:
+            entries.append(f"task:{task_id} removed")
+            continue
+        fields = [key for key in ("task", "pri", "ctx", "mode", "status", "minutes", "notes")
+                  if old.get(key) != new.get(key)]
+        if fields:
+            if old.get("status") != new.get("status"):
+                old_status = re.sub(r"\s+", "_", old.get("status", ""))
+                new_status = re.sub(r"\s+", "_", new.get("status", ""))
+                entries.append(f"task:{task_id} status:{old_status}->{new_status} fields:{','.join(fields)}")
+            else:
+                entries.append(f"task:{task_id} updated fields:{','.join(fields)}")
+
+    old_config, new_config = _config_values(previous), _config_values(updated)
+    for key in dict.fromkeys([*old_config, *new_config]):
+        if old_config.get(key) != new_config.get(key):
+            entries.append(f"config:{re.sub(r'\s+', '_', key)} changed")
+
+    if _section_body(previous, "Session") != _section_body(updated, "Session"):
+        entries.append("session:updated")
+    if get_current(previous) != get_current(updated):
+        entries.append("current:updated")
+    if _section_body(previous, "Break Messages") != _section_body(updated, "Break Messages"):
+        entries.append("break_messages:updated")
+    if _section_body(previous, "Log") != _section_body(updated, "Log") and not entries:
+        entries.append("log:updated")
+    return entries or ["plan:updated"]
+
+
+def append_activity_log(md: str, entries: list[str]) -> str:
+    timestamp = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
+    lines = "\n".join(f"- [{timestamp}] {entry}" for entry in entries)
+    section = re.search(r"(?ms)^## Log\s*\n(.*?)(?=^## |\Z)", md)
+    if section:
+        body = section.group(1).rstrip()
+        replacement = (body + "\n" if body else "") + lines + "\n"
+        return md[:section.start(1)] + replacement + md[section.end(1):]
+    suffix = "\n\n" if md.strip() else ""
+    return md.rstrip() + suffix + "## Log\n" + lines + "\n"
+
+
+def activity_by_day(md: str, days: int = 14) -> list[dict[str, int | str]]:
+    """Return recent logged plan edits and task completions by local date."""
+    counts: dict[str, dict[str, int]] = {}
+    timestamp_pattern = re.compile(r"^- \[(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2} [+-]\d{4}\] ")
+    completion_pattern = re.compile(r"\btask:T\d+ status:[^\s]*->done(?:\s|$)")
+    for line in _section_body(md, "Log").splitlines():
+        match = timestamp_pattern.match(line)
+        if not match:
+            continue
+        day = match.group(1)
+        summary = counts.setdefault(day, {"changes": 0, "completed": 0})
+        summary["changes"] += 1
+        if completion_pattern.search(line):
+            summary["completed"] += 1
+    today = datetime.datetime.now().astimezone().date()
+    first_day = today - datetime.timedelta(days=max(1, days) - 1)
+    return [{"date": (first_day + datetime.timedelta(days=offset)).isoformat(),
+             **counts.get((first_day + datetime.timedelta(days=offset)).isoformat(), {"changes": 0, "completed": 0})}
+            for offset in range(max(1, days))]
 
 
 def create_plan(current_path: str, filename: str) -> str:
@@ -79,7 +169,7 @@ def create_plan(current_path: str, filename: str) -> str:
     new_path = os.path.abspath(os.path.join(directory, filename))
     try:
         with open(new_path, "x", encoding="utf-8") as file:
-            file.write(NEW_PLAN_TEMPLATE)
+            file.write(append_activity_log(NEW_PLAN_TEMPLATE, ["plan:created"]))
     except FileExistsError as error:
         raise ValueError(f"Esiste già un file chiamato {filename}.") from error
     return new_path
@@ -617,7 +707,8 @@ def state(path: str) -> dict:
     return {"tasks": tasks, "active": active_tasks,
             "focus_id": focus_id, "next_id": next_task["id"] if next_task else None,
             "wip": wip_count, "wip_limit": get_wip_limit(md), "wip_tasks": wip_tasks,
-            "statuses": parse_statuses(md), "plan_path": os.path.abspath(path), **settings}
+            "statuses": parse_statuses(md), "plan_path": os.path.abspath(path),
+            "activity_by_day": activity_by_day(md), **settings}
 
 
 def advance(path: str) -> dict[str, str] | None:
