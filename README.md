@@ -134,6 +134,7 @@ Example configuration:
 - Long break every: 4
 - Editor URI: vscode://file
 - Timer bell: on
+- Bell seconds: 7
 - Break messages: on
 - Generate break messages: on
 ```
@@ -147,10 +148,11 @@ Example configuration:
 | `Long break every` | Number of work intervals before a long break. | 1–20; default 4. |
 | `Editor URI` | URI handler used by the UI’s editor link. | Default `vscode://file`; supports VS Code, VSCodium, Cursor, Zed, Sublime Text, Atom, IntelliJ IDEA, and JetBrains URI schemes. |
 | `Timer bell` | Play a small browser bell when a timer phase ends. | `on` or `off`; default on. |
+| `Bell seconds` | How long the repeated chime plays when a timer phase ends. | 1–30 seconds; default 7. |
 | `Break messages` | Show a friendly message when a work interval ends. | `on` or `off`; default on. |
 | `Generate break messages` | Allow the agent to refresh the generated message pool. | `on` or `off`; default on. Turn off to skip generation and save tokens; the fixed pool remains available. |
 
-The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section. On server startup, missing settings are added to the loaded Markdown with defaults, while existing values are preserved. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, and `Long break every` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
+The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section. On server startup, missing settings are added to the loaded Markdown with defaults, while existing values are preserved. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
 
 When a user opens the UI or next interacts with the skill, the agent checks the update flag, generates a fresh pool when enabled, and calls `plan.py update-messages` with JSON on stdin. The Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With generation disabled, it can update the fixed fallback pool without generating new text.
 
@@ -176,6 +178,7 @@ The following is a made-up example for an imaginary visitor kiosk project. Every
 - Long break every: 4
 - Editor URI: vscode://file
 - Timer bell: on
+- Bell seconds: 7
 - Break messages: on
 - Generate break messages: on
 

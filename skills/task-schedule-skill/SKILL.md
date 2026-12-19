@@ -51,7 +51,7 @@ Use the same active `plan.md` when the user asks for an action from chat:
 - Add a task with `plan.py add-task` and a JSON object on stdin (`task`, `priority`, `context`, `mode`, optional `note`).
 - Edit a task with `plan.py edit-task` and a JSON object on stdin (`id` plus any of `title`, `note`, `status`, `priority`).
 - Change the WIP cap with `plan.py set-wip-limit N`.
-- Change timer durations or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`).
+- Change timer durations, bell duration, or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`). `Bell seconds` accepts 1–30; default 7.
 - Create a plan with `plan.py create-plan NAME.md`; when opening a different plan in the UI, start it with that plan's absolute path.
 - Use `make next`, `make take T=T1`, `make done T1`, and `make waiting T=T1` for task flow; respond to requests like “what should I check?” using the review-routing workflow above.
 - Refresh message pools with `plan.py update-messages` and JSON on stdin (`generated`, `fallback`).
@@ -80,6 +80,7 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 - Long break every: 4
 - Editor URI: vscode://file
 - Timer bell: on
+- Bell seconds: 7
 - Break messages: on
 - Generate break messages: on
 

@@ -24,6 +24,7 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 - Long break every: 4
 - Editor URI: vscode://file
 - Timer bell: on
+- Bell seconds: 7
 - Break messages: on
 - Generate break messages: on
 
@@ -225,6 +226,7 @@ def update_config_setting(path: str, key: str, value: str) -> str:
         "Short break minutes": (1, 60),
         "Long break minutes": (1, 120),
         "Long break every": (1, 20),
+        "Bell seconds": (1, 30),
     }
     flags = {"Timer bell", "Break messages", "Generate break messages"}
     if key in limits:
@@ -274,6 +276,7 @@ def ensure_plan_config(path: str) -> bool:
         ("Long break every", "4"),
         ("Editor URI", "vscode://file"),
         ("Timer bell", "on"),
+        ("Bell seconds", "7"),
         ("Break messages", "on"),
         ("Generate break messages", "on"),
     ]
@@ -348,6 +351,7 @@ def plan_config(md: str, tasks: list[dict[str, str]] | None = None) -> dict:
         "short_break_minutes": max(1, min(60, int_or_default(get_config_value(md, "Short break minutes", "5"), 5))),
         "long_break_minutes": max(1, min(120, int_or_default(get_config_value(md, "Long break minutes", "15"), 15))),
         "long_break_every": max(1, min(20, int_or_default(get_config_value(md, "Long break every", "4"), 4))),
+        "bell_seconds": max(1, min(30, int_or_default(get_config_value(md, "Bell seconds", "7"), 7))),
         "editor_uri": editor_uri,
         "timer_bell": get_config_flag(md, "Timer bell", True),
         "break_messages": get_config_flag(md, "Break messages", True),
@@ -437,7 +441,7 @@ def ensure_break_message_config(md: str) -> str:
     if not section:
         return md
     body = section.group(1)
-    defaults = (("Timer bell", "on"), ("Break messages", "on"), ("Generate break messages", "on"))
+    defaults = (("Timer bell", "on"), ("Bell seconds", "7"), ("Break messages", "on"), ("Generate break messages", "on"))
     for key, value in defaults:
         if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
             body = body.rstrip() + f"\n- {key}: {value}\n"

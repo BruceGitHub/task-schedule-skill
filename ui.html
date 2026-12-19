@@ -257,7 +257,7 @@
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
               <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
-              <tr><th>Campanella e messaggi</th><td>La campanella e i messaggi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
+              <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
             </tbody>
           </table>
@@ -432,18 +432,24 @@
         prepareTimerAudio();
         if (!timerAudioContext) return;
         const start = timerAudioContext.currentTime;
-        for (const [frequency, delay, volume] of [[880, 0, .12], [1320, .06, .045]]) {
-          const oscillator = timerAudioContext.createOscillator();
-          const gain = timerAudioContext.createGain();
-          oscillator.type = "sine";
-          oscillator.frequency.setValueAtTime(frequency, start + delay);
-          gain.gain.setValueAtTime(.0001, start + delay);
-          gain.gain.exponentialRampToValueAtTime(volume, start + delay + .025);
-          gain.gain.exponentialRampToValueAtTime(.0001, start + delay + .8);
-          oscillator.connect(gain);
-          gain.connect(timerAudioContext.destination);
-          oscillator.start(start + delay);
-          oscillator.stop(start + delay + .85);
+        const stopAt = start + timerConfig.bell_seconds;
+        for (let ringOffset = 0; ringOffset < timerConfig.bell_seconds; ringOffset += .9) {
+          for (const [frequency, delay, volume] of [[880, 0, .12], [1320, .06, .045]]) {
+            const toneStart = start + ringOffset + delay;
+            if (toneStart >= stopAt) continue;
+            const toneEnd = Math.min(toneStart + .8, stopAt);
+            const oscillator = timerAudioContext.createOscillator();
+            const gain = timerAudioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(frequency, toneStart);
+            gain.gain.setValueAtTime(.0001, toneStart);
+            gain.gain.exponentialRampToValueAtTime(volume, Math.min(toneStart + .025, toneEnd));
+            gain.gain.exponentialRampToValueAtTime(.0001, toneEnd);
+            oscillator.connect(gain);
+            gain.connect(timerAudioContext.destination);
+            oscillator.start(toneStart);
+            oscillator.stop(toneEnd + .01);
+          }
         }
       }
 
@@ -508,6 +514,7 @@
           short_break_minutes: state.short_break_minutes || 5,
           long_break_minutes: state.long_break_minutes || 15,
           long_break_every: state.long_break_every || 4,
+          bell_seconds: state.bell_seconds || 7,
           timer_bell: state.timer_bell !== false,
           break_messages: state.break_messages !== false
         };
