@@ -71,7 +71,7 @@
       .break-dialog .dialog-content { padding: 32px 32px 28px; }
       .break-symbol { display: grid; width: 54px; height: 54px; margin: 0 auto 15px; place-items: center; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 26px; }
       .break-dialog .dialog-title { font-size: 28px; }
-      .break-message { margin: 14px 0 22px; color: #46534d; font-size: 16px; line-height: 1.55; }
+      .break-message { margin: 18px 0 24px; padding: 18px 20px; border-left: 4px solid #d59a3d; background: var(--green-light); color: #174b39; font-size: clamp(18px, 2.4vw, 22px); font-weight: 700; line-height: 1.45; }
       .break-actions { display: grid; gap: 8px; }
       .break-actions button { min-height: 42px; border: 0; padding: 10px 14px; cursor: pointer; }
       .break-pause { background: var(--green); color: white; font-weight: 700; }
@@ -102,7 +102,7 @@
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
-      .active-sidebar { position: sticky; top: 250px; padding: 14px; background: #e8eee8; }
+      .active-sidebar { position: sticky; top: calc(var(--sticky-top-height, 250px) + 10px); z-index: 10; align-self: start; max-height: calc(100vh - var(--sticky-top-height, 250px) - 20px); overflow-y: auto; padding: 14px; background: #e8eee8; }
       .active-sidebar h2 { font-size: 17px; }
       .wip-summary { display: flex; align-items: center; gap: 7px; margin: 8px 0 4px; }
       .wip-label { color: var(--muted); font-size: 13px; }
@@ -118,7 +118,7 @@
       .active-task-meta { color: var(--muted); font-size: 12px; }
       .active-empty { margin: 0; color: var(--muted); font-size: 13px; }
       .task-list { display: grid; gap: 6px; }
-      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: 265px; }
+      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: calc(var(--sticky-top-height, 250px) + 15px); }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
@@ -146,10 +146,13 @@
       .empty { padding: 30px 20px; background: var(--paper); color: var(--muted); }
       button:focus-visible, a:focus-visible, .status-select:focus-visible, .priority-select:focus-visible { outline: 3px solid #e6a84b; outline-offset: 2px; }
       @media (max-width: 1020px) {
-        .content-layout { grid-template-columns: 1fr; }
-        .active-sidebar { position: static; order: -1; }
+        .content-layout { grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; }
         .active-task-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-        .task-form { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2fr) minmax(0, .8fr); grid-template-areas: "task task pri pri" "ctx ctx mode mode" "add add add add"; }
+        .task-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "task pri" "ctx mode" "add add"; }
+      }
+      @media (max-width: 760px) {
+        .content-layout { grid-template-columns: 1fr; }
+        .active-sidebar { order: -1; max-height: min(220px, calc(100vh - var(--sticky-top-height, 250px) - 20px)); }
       }
       @media (max-width: 680px) {
         .shell { padding: 14px 12px 24px; }
@@ -176,7 +179,7 @@
   </head>
   <body>
     <main class="shell">
-      <div class="top-area">
+      <div class="top-area" id="top-area">
       <header>
         <div class="brand">
           <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -258,7 +261,7 @@
           <div class="break-symbol" aria-hidden="true">☕</div>
           <p class="dialog-eyebrow">Pomodoro completato</p>
           <h2 class="dialog-title" id="break-title">È il momento della pausa</h2>
-          <p class="break-message" id="break-message">Il timer della pausa è pronto. Scegli come proseguire.</p>
+          <p class="break-message" id="break-message" aria-live="polite">Il timer della pausa è pronto. Scegli come proseguire.</p>
           <div class="break-actions">
             <button class="break-pause" id="break-pause-button" type="button">Pausa · avvia il timer pausa</button>
             <button class="break-continue" id="break-continue-button" type="button">Prosegui · salta la pausa</button>
@@ -324,6 +327,11 @@
         element.textContent = value || "";
         parent.append(element);
         return element;
+      }
+
+      function updateStickyOffset() {
+        const height = Math.ceil(byId("top-area").getBoundingClientRect().height);
+        document.documentElement.style.setProperty("--sticky-top-height", `${height}px`);
       }
 
       function button(label, className, action, taskId) {
@@ -526,6 +534,7 @@
       }
 
       function render(state) {
+        updateStickyOffset();
         byId("message").textContent = "";
         byId("connection").textContent = "Connesso online";
         currentWipLimit = state.wip_limit;
@@ -585,6 +594,7 @@
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
         byId("focus-detail").textContent = selected ? `${selected.pri} · ${selectedWeight} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
+        window.requestAnimationFrame(updateStickyOffset);
         byId("next-button").disabled = state.tasks.every((task) => task.status === "done");
         byId("go-task-button").disabled = !selectedTaskId;
 
@@ -839,6 +849,7 @@
         event.preventDefault();
         runAction("next");
       });
+      window.addEventListener("resize", updateStickyOffset);
       loadState();
     </script>
   </body>
