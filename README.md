@@ -224,7 +224,7 @@ The UI includes:
 - A configurable Pomodoro timer with Start, Stop, and Reset controls. It is stopped when first opened. At the end of a work interval, a blocking dialog lets you start the break, skip it and begin the next work interval, or close the dialog without changing the stopped break timer.
 - An optional bell when a timer phase ends and an optional friendly break message. The message and used state are read from and saved into the loaded `plan.md`.
 
-The pause dialog is modal and blocks the rest of the UI until you choose **Pausa**, **Prosegui**, or **Chiudi senza azione**. **Pausa** starts the break countdown; **Prosegui** skips the break and starts the next work interval; **Chiudi senza azione** leaves the break timer stopped for you to handle later. The same dialog choices are UI-only because the live countdown is stored in the browser; chat can change the timer settings.
+The pause dialog is modal and blocks the rest of the UI at both work and break completion. At the end of work, **Pausa** starts the break countdown, **Prosegui** skips the break and starts the next work interval, and **Chiudi senza azione** leaves the break timer stopped. At the end of the break, choose **Riprendi il lavoro**, **Ancora pausa**, or **Chiudi senza azione**. The live countdown and these choices are UI-only because timer state is stored in the browser; chat can change timer settings.
 
 The UI edits the selected plan file directly. The plan path is shown in the header so you can confirm which file is open.
 
