@@ -179,7 +179,7 @@ def main() -> None:
     try:
         if core.ensure_plan_config(PLAN):
             print(f"Configurazione predefinita aggiunta a {os.path.abspath(PLAN)}")
-    except OSError as error:
+    except (OSError, ValueError) as error:
         print(f"[ui] Configurazione non inizializzata in {os.path.abspath(PLAN)}: {error}")
     server = HTTPServer((HOST, PORT), Handler)
     print(f"UI del piano: http://{HOST}:{PORT}/")

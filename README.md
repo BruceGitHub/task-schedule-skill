@@ -127,6 +127,7 @@ Example configuration:
 
 ```md
 ## Config
+- Plan version: v1
 - Priorities: P1=5, P2=3, P3=1
 - Work minutes: 25
 - Short break minutes: 5
@@ -141,6 +142,7 @@ Example configuration:
 
 | Setting | Meaning | Accepted range / default |
 |---|---|---|
+| `Plan version` | Version of the plan configuration schema used for migrations. | `v1`; unversioned plans are treated as v1. |
 | `Priorities` | Comma-separated priority names and numeric weights. | Default: `P1=3, P2=2, P3=1`. |
 | `Work minutes` | Focus interval for the Pomodoro timer. | 1–180; default 25. |
 | `Short break minutes` | Short break duration. | 1–60; default 5. |
@@ -152,7 +154,7 @@ Example configuration:
 | `Break messages` | Show a friendly message when a work interval ends. | `on` or `off`; default on. |
 | `Generate break messages` | Allow the agent to refresh the generated message pool. | `on` or `off`; default on. Turn off to skip generation and save tokens; the fixed pool remains available. |
 
-The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Timer settings come from that plan’s `## Config` section. On server startup, missing settings are added to the loaded Markdown with defaults, while existing values are preserved. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
+The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Settings come from that plan’s `## Config` section. `Plan version` identifies its schema; plans without it are interpreted as v1. On server startup, v1 migrations add missing defaults to the loaded Markdown while preserving existing values. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. Python contains no message text.
 
 When a user opens the UI or next interacts with the skill, the agent checks the update flag, generates a fresh pool when enabled, and calls `plan.py update-messages` with JSON on stdin. The Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With generation disabled, it can update the fixed fallback pool without generating new text.
 
@@ -171,6 +173,7 @@ The following is a made-up example for an imaginary visitor kiosk project. Every
 - Mode: collaborative
 
 ## Config
+- Plan version: v1
 - Priorities: P1=5, P2=3, P3=1
 - Work minutes: 25
 - Short break minutes: 5

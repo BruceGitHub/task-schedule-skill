@@ -7,6 +7,7 @@ import re
 
 DEFAULT_STATUSES = ["todo", "in_progress", "waiting_ai", "ready_to_check", "done", "blocked"]
 DEFAULT_PRIORITIES = [("P1", 3), ("P2", 2), ("P3", 1)]
+PLAN_VERSION = 1
 NEW_PLAN_TEMPLATE = """# Work Session Plan
 
 ## Session
@@ -17,6 +18,7 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 - Mode: block  <!-- agentic | collaborative | block -->
 
 ## Config
+- Plan version: v1
 - Priorities: P1=3, P2=2, P3=1  <!-- higher number = higher priority -->
 - Work minutes: 25
 - Short break minutes: 5
@@ -265,7 +267,7 @@ def update_config_setting(path: str, key: str, value: str) -> str:
 
 
 def ensure_plan_config(path: str) -> bool:
-    """Add missing plan-backed settings to older plans without replacing user values."""
+    """Migrate the plan's config according to its schema version, preserving values."""
     md = read_plan(path)
     original = md
     defaults = [
@@ -283,12 +285,24 @@ def ensure_plan_config(path: str) -> bool:
     section = re.search(r"(?ms)^## Config\s*\n(.*?)(?=^## |\Z)", md)
     if section:
         body = section.group(1)
-        for key, value in defaults:
-            if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
-                body = body.rstrip() + f"\n- {key}: {value}\n"
+        version_match = re.search(r"(?im)^-\s*Plan version\s*:\s*v?(\d+)(?:\.\d+)*(?:\s*<!--.*?-->)?\s*$", body)
+        if version_match:
+            version = int(version_match.group(1))
+            if version > PLAN_VERSION:
+                raise ValueError(f"Il piano usa Plan version v{version}, non supportata da questa versione della skill.")
+            if version < 1:
+                raise ValueError("Plan version deve essere almeno v1.")
+        else:
+            # Plans without a version are the v1 format.
+            version = 1
+            body = f"- Plan version: v{version}\n" + body
+        if version == 1:
+            for key, value in defaults:
+                if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
+                    body = body.rstrip() + f"\n- {key}: {value}\n"
         md = md[:section.start(1)] + body + md[section.end(1):]
     else:
-        block = "## Config\n" + "".join(f"- {key}: {value}\n" for key, value in defaults)
+        block = "## Config\n- Plan version: v1\n" + "".join(f"- {key}: {value}\n" for key, value in defaults)
         marker = re.search(r"(?m)^## (?:Current|Tasks)\b", md)
         if marker:
             before, after = md[:marker.start()].rstrip(), md[marker.start():].lstrip("\n")
@@ -441,7 +455,7 @@ def ensure_break_message_config(md: str) -> str:
     if not section:
         return md
     body = section.group(1)
-    defaults = (("Timer bell", "on"), ("Bell seconds", "7"), ("Break messages", "on"), ("Generate break messages", "on"))
+    defaults = (("Plan version", "v1"), ("Timer bell", "on"), ("Bell seconds", "7"), ("Break messages", "on"), ("Generate break messages", "on"))
     for key, value in defaults:
         if not re.search(r"(?im)^-\s*" + re.escape(key) + r"\s*:", body):
             body = body.rstrip() + f"\n- {key}: {value}\n"

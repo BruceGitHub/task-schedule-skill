@@ -26,6 +26,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - The plan file is the source of truth. Always read it before answering scheduling/check questions; update it after changes.
 - The `Status:` comment above the task table defines available status values. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
 - `## Config` defines numeric priority weights and Pomodoro durations. Higher priority weights are selected first; the UI reads these values from the same plan.
+- `Plan version` inside `## Config` identifies the plan schema for migrations. An unversioned plan is v1; preserve its values and add only missing v1 defaults. Do not rewrite a plan whose version is newer than the supported schema.
 - `## Break Messages` stores both generated and fixed fallback messages with per-message used checkboxes. Python helpers update this section in the same plan file.
 - When the CLI is available, use it for state transitions so chat and UI share the same selection and update logic. If the plan is outside the CLI repository, set `PLAN_FILE` to its absolute path and invoke the CLI repository's Makefile: `PLAN_FILE="/absolute/path/to/plan.md" make -f "/absolute/path/to/task-schedule-skill/Makefile" next` (and similarly for `take`, `done`, `waiting`, or `active`). Do not assume the skill installation directory contains the CLI files.
 
@@ -73,6 +74,7 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 - Mode: <!-- agentic | collaborative | block -->
 
 ## Config
+- Plan version: v1
 - Priorities: P1=3, P2=2, P3=1  <!-- higher number = higher priority -->
 - Work minutes: 25
 - Short break minutes: 5
