@@ -215,7 +215,7 @@ The UI includes:
 
 - A fixed top area with the loaded plan path, current focus, timer, and **Go to task** button.
 - A **?** guide with UI instructions and equivalent chat requests.
-- A task list with completed tasks moved to the bottom.
+- A sticky overview with the next task highlighted in amber, plus a task list with completed tasks moved to the bottom.
 - Controls to add a task and edit its title, note, status, or priority.
 - An active-task sidebar showing WIP usage and **− / +** WIP-limit controls.
 - The loaded plan’s path, a copy-path button, and a link that opens the file in the configured editor.

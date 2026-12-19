@@ -44,6 +44,9 @@
       .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
       .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
       .focus-detail { margin: 0 0 10px; color: #d6e5dc; font-size: 13px; }
+      .next-callout:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; width: fit-content; max-width: 100%; margin: 0 0 10px; padding: 6px 9px; border-left: 3px solid #d59a3d; background: #fff3d8; color: #26352c; }
+      .next-callout-label { color: #765018; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .next-callout-title { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
       .focus-actions { display: flex; flex-wrap: wrap; gap: 7px; }
       .focus-actions button { margin: 0; }
       .timer { border-left: 1px solid #477764; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
@@ -207,6 +210,10 @@
           <p class="section-label" id="focus-label">Focus attuale</p>
           <h2 class="focus-title" id="focus-title">Caricamento del piano…</h2>
           <p class="focus-detail" id="focus-detail"></p>
+          <div class="next-callout" id="next-callout" hidden>
+            <span class="next-callout-label">Prossimo</span>
+            <strong class="next-callout-title" id="next-callout-title"></strong>
+          </div>
           <div class="focus-actions">
             <button class="secondary" id="go-task-button" type="button" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
@@ -609,6 +616,9 @@
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
         byId("focus-detail").textContent = selected ? `${selected.pri} · ${selectedWeight} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
+        const nextCallout = byId("next-callout");
+        nextCallout.hidden = !next;
+        byId("next-callout-title").textContent = next ? `${next.id} · ${next.task}` : "";
         window.requestAnimationFrame(updateStickyOffset);
         byId("next-button").disabled = !state.next_id;
         byId("go-task-button").disabled = !selectedTaskId;
