@@ -119,7 +119,7 @@
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
       .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
-      .active-sidebar { position: sticky; top: calc(var(--sticky-top-height, 250px) + 10px); z-index: 10; align-self: start; max-height: calc(100vh - var(--sticky-top-height, 250px) - 20px); overflow-y: auto; padding: 14px; background: #e8eee8; }
+      .active-sidebar { position: sticky; top: calc(var(--sticky-top-height, 250px) + 10px); z-index: 20; align-self: start; max-height: calc(100vh - var(--sticky-top-height, 250px) - 20px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; background: #e8eee8; }
       .active-sidebar h2 { font-size: 17px; }
       .wip-summary { display: flex; align-items: center; gap: 7px; margin: 8px 0 4px; }
       .wip-label { color: var(--muted); font-size: 13px; }
@@ -1192,6 +1192,10 @@
         runAction("next");
       });
       window.addEventListener("resize", updateStickyOffset);
+      if ("ResizeObserver" in window) {
+        window.taskScheduleStickyHeaderObserver = new ResizeObserver(updateStickyOffset);
+        window.taskScheduleStickyHeaderObserver.observe(byId("top-area"));
+      }
       loadState();
     </script>
   </body>
