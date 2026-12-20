@@ -376,6 +376,7 @@
       let timerConfigKey = "";
       let microTimer = null;
       let lastMicroFocusId = null;
+      let pendingMicroFocusId = null;
       const labels = {
         todo: "Da fare", in_progress: "In corso", waiting_ai: "In attesa",
         ready_to_check: "Da verificare", blocked: "Bloccato", done: "Completato"
@@ -548,7 +549,7 @@
         persistMicroTimer();
       }
 
-      function configureMicroTimer(task, planPath, autoStart = false) {
+      function configureMicroTimer(task, planPath, autoStart = false, restartFromFullDuration = false) {
         const box = byId("micro-timer");
         const minutes = Number(task?.minutes);
         if (!task || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
@@ -561,16 +562,21 @@
         byId("micro-timer-label").textContent = `Tempo dedicato · ${task.id} · ${task.task}`;
         const storageKey = `task-schedule-microtimer:${planPath || "default"}:${task.id}`;
         if (microTimer?.taskId === task.id && microTimer.storageKey === storageKey && microTimer.durationMs === minutes * 60_000) {
-          if (autoStart) startMicroTimer();
+          if (autoStart) {
+            if (restartFromFullDuration) microTimer.remainingMs = microTimer.durationMs;
+            startMicroTimer();
+          }
           paintMicroTimer();
           return;
         }
         persistMicroTimer();
         let remainingMs = minutes * 60_000;
-        try {
-          const saved = Number(localStorage.getItem(storageKey));
-          if (Number.isFinite(saved) && saved >= 0) remainingMs = Math.min(remainingMs, saved);
-        } catch (_error) { /* Start with the configured task duration. */ }
+        if (!restartFromFullDuration) {
+          try {
+            const saved = Number(localStorage.getItem(storageKey));
+            if (Number.isFinite(saved) && saved >= 0) remainingMs = Math.min(remainingMs, saved);
+          } catch (_error) { /* Start with the configured task duration. */ }
+        }
         microTimer = { taskId: task.id, taskTitle: task.task, storageKey, durationMs: minutes * 60_000, remainingMs, lastTickAt: 0, running: false };
         paintMicroTimer();
         if (autoStart) startMicroTimer();
@@ -847,10 +853,17 @@
         const selected = focus || next;
         selectedTaskId = selected ? selected.id : null;
         const enteringFocus = Boolean(focus && focus.id !== lastMicroFocusId);
+        const rotatedFocus = enteringFocus && lastMicroFocusId !== null;
         lastMicroFocusId = focus?.id || null;
         const pomodoroOnBreak = timerState && timerState.phase !== "work";
-        if (pomodoroOnBreak) stopMicroTimerForBreak();
-        configureMicroTimer(selected, planPath, enteringFocus && !pomodoroOnBreak);
+        if (pomodoroOnBreak) {
+          if (rotatedFocus) pendingMicroFocusId = focus.id;
+          stopMicroTimerForBreak();
+        }
+        const resumeForNewFocus = Boolean(focus && pendingMicroFocusId === focus.id);
+        const restartForNewFocus = rotatedFocus || resumeForNewFocus;
+        configureMicroTimer(selected, planPath, !pomodoroOnBreak && (enteringFocus || resumeForNewFocus), restartForNewFocus);
+        if (!pomodoroOnBreak && pendingMicroFocusId) pendingMicroFocusId = null;
         byId("focus-label").textContent = focus ? "Focus attuale" : "Prossimo task";
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
