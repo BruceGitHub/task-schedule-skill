@@ -13,7 +13,7 @@ The plan is a Markdown file in the project you are working on. The CLI, UI, and 
 - **LONG** tasks are larger blocks, often delegated. Record what is in progress, then switch to another planned task while waiting.
 - **Priority** is a numeric weight. Higher weights are selected first.
 - **Context** groups tasks in the same project area, helping reduce costly context switches.
-- **WIP (work in progress)** counts started tasks that are not done, including tasks awaiting an agent or human review. Set the limit to match your capacity.
+- **WIP (work in progress)** counts started tasks that are not done or waiting. Waiting tasks are parked and do not consume WIP. Set the limit to match your capacity.
 - **Rotation** ranks tasks by priority, status, and plan order, then continues around that ranked cycle. This gives higher priorities earlier turns without letting one task block every other unfinished task.
 
 ![The Task Schedule loop: plan, choose the next task, work or delegate, then review](assets/workflow.svg)
@@ -103,11 +103,11 @@ All changes made through the UI or the agent go through the Python plan helpers.
 
 ### Statuses
 
-The template supports `todo`, `in_progress`, `waiting_ai`, `ready_to_check`, `done`, and `blocked`. The `<!-- Status: ... -->` comment above the task table defines the status choices shown in the UI. Add custom status names there, separated by `|`. Any status other than `todo` or `done` counts toward WIP.
+The template supports `todo`, `in_progress`, `waiting_ai`, `ready_to_check`, `done`, and `blocked`. The `<!-- Status: ... -->` comment above the task table defines the status choices shown in the UI. Add custom status names there, separated by `|`. Any status other than `todo`, `done`, or a waiting status counts toward WIP.
 
 ### Priorities and rotation
 
-Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. The rotation uses a stable order: higher priority first, then table order. It advances from the current task through that cycle and wraps around, skipping completed and waiting tasks. Waiting tasks remain visible in the main task list and count toward WIP, but are omitted from the active-task sidebar. Each eligible task gets a turn, so a high-priority task cannot permanently block lower-priority work. Context is useful for grouping related work in the table.
+Set numeric priority weights in `## Config`, for example `P1=5, P2=3, P3=1`. The rotation uses a stable order: higher priority first, then table order. It advances from the current task through that cycle and wraps around, skipping completed and waiting tasks. Waiting tasks remain visible in the main task list but are omitted from the active-task sidebar and do not count toward WIP. Each eligible task gets a turn, so a high-priority task cannot permanently block lower-priority work. Context is useful for grouping related work in the table.
 
 Status determines eligibility for rotation; priorities and table order determine its stable sequence. This prevents a task from jumping ahead again just because its status changed to `in_progress`.
 

@@ -291,7 +291,7 @@ def set_current(md: str, focus: dict[str, str] | None, next_task: dict[str, str]
 
 
 def wip_info(tasks: list[dict[str, str]]) -> tuple[int, str]:
-    active = [task for task in tasks if task["status"] not in {"todo", "done"}]
+    active = [task for task in tasks if task["status"] not in {"todo", "done"} and not is_waiting(task)]
     return len(active), ", ".join(f"{task['id']} {task['status']}" for task in active) or "none"
 
 
@@ -700,7 +700,7 @@ def state(path: str) -> dict:
     focus = next((task for task in tasks if task["id"] == focus_id), None)
     next_task = pick_after(tasks, focus_id, settings["priorities"]) if focus_id else pick_next(tasks, priorities=settings["priorities"])
     wip_count, wip_tasks = wip_info(tasks)
-    # Waiting tasks still count toward WIP, but are parked outside the active rotation/sidebar.
+    # Waiting tasks are parked outside both WIP and the active rotation/sidebar.
     active_tasks = [task for task in tasks if task["status"] not in {"todo", "done"} and not is_waiting(task)]
     weights = priority_weights(settings["priorities"])
     active_tasks.sort(key=lambda task: -weights.get(task["pri"], 0))
