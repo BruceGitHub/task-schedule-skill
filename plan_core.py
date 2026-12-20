@@ -549,6 +549,26 @@ def replace_break_messages(md: str, messages: list[str] | None, fallback_message
     return md.rstrip() + "\n\n" + body
 
 
+def append_break_message_pool(md: str, pool: str, messages: list[str]) -> str:
+    """Append new unique messages while preserving saved text and used flags."""
+    md = ensure_break_message_fallback(md)
+    section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
+    if not section:
+        return md
+    body = section.group(1)
+    subsection = re.search(r"(?ms)^### " + re.escape(pool) + r"\s*\n(.*?)(?=^### |\Z)", body)
+    existing = {message for message, _ in break_message_entries(md, pool)[1]}
+    additions = [message for message in messages if message and message not in existing]
+    if not additions:
+        return md
+    added_text = "".join(f"- [ ] {message}\n" for message in additions)
+    if subsection:
+        body = body[:subsection.end(1)] + added_text + body[subsection.end(1):]
+    else:
+        body = body.rstrip() + f"\n### {pool}\n" + added_text
+    return md[:section.start(1)] + body + md[section.end(1):]
+
+
 def ensure_break_message_fallback(md: str) -> str:
     section = re.search(r"(?ms)^## Break Messages\s*\n(.*?)(?=^## |\Z)", md)
     if not section:
@@ -646,7 +666,10 @@ def update_break_messages(path: str, messages: list[str], fallback_messages: lis
     if any(not message or len(message) > 240 for message in clean_messages):
         raise ValueError("Ogni messaggio deve contenere da 1 a 240 caratteri.")
     md = ensure_break_message_config(ensure_break_message_fallback(md))
-    md = replace_break_messages(md, messages if can_generate else None, fallback_messages, update_needed=False)
+    if can_generate:
+        md = append_break_message_pool(md, "Generated", clean_messages[:len(messages)])
+    md = append_break_message_pool(md, "Fallback", clean_messages[len(messages):])
+    md = set_break_message_update(md, False)
     write_plan(path, md)
     return len(messages)
 

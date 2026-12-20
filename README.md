@@ -153,7 +153,7 @@ The UI timer starts **stopped**. Its current phase and remaining time are stored
 
 Each task may include an optional `Minutes` table value (1–180). When the focused task has a value, the UI shows a separate micro timer. It starts automatically when that task becomes the focus, stops during Pomodoro breaks, and stays stopped after a break until resumed or the next focused task starts. Its remaining time is stored in the browser for that plan and task; at expiry it plays a short chime distinct from the Pomodoro bell. Leave the field blank or use `-` to disable it. The optional column is backward-compatible and does not change the plan schema version.
 
-When a user asks the skill to start or restart the UI, the agent generates a fresh pool whenever `Generate break messages: on`, regardless of the update flag or remaining messages. For other skill interactions, it checks the update flag and refreshes when needed. It calls `plan.py update-messages` with JSON on stdin; the Python helper writes the generated and fallback arrays into the active plan and resets their used checkboxes. With `Generate break messages: off`, the agent skips generated text and refreshes only the fixed fallback pool. Starting `ui_server.py` directly does not invoke a model, so it cannot generate messages.
+When a user asks the skill to start or restart the UI, the agent generates a fresh pool whenever `Generate break messages: on`, regardless of the update flag or remaining messages. For other skill interactions, it checks the update flag and refreshes when needed. It calls `plan.py update-messages` with JSON on stdin; the Python helper appends new unique generated and fallback entries to the active plan, preserving all existing messages and used checkboxes. New entries start unused. With `Generate break messages: off`, the agent skips generated text and refreshes only the fixed fallback pool. Starting `ui_server.py` directly does not invoke a model, so it cannot generate messages.
 
 ## Fictional plan example
 
@@ -226,7 +226,7 @@ With the skill installed and the repository containing `ui_server.py` available 
 | `TASK_SCHEDULE_PORT` | Local web server port. | `8765`. |
 | `PY` | Python executable used by the Makefile. | `python3`. |
 
-On each skill-managed server start or restart, the agent generates new short messages and passes them to the Python updater as JSON on standard input. The updater modifies the loaded plan’s `## Break Messages` section and resets the used checkboxes. For other interactions it refreshes when `Update: yes`, the pool is missing, or all generated messages are used. With `Generate break messages: off`, the agent skips generation and refreshes only the fixed fallback pool.
+On each skill-managed server start or restart, the agent generates new short messages and passes them to the Python updater as JSON on standard input. The updater appends unique entries to the loaded plan’s `## Break Messages` section and preserves existing text and used checkboxes. For other interactions it refreshes when `Update: yes`, the pool is missing, or all generated messages are used. With `Generate break messages: off`, the agent skips generation and appends only the fixed fallback pool when it has no matching entries.
 
 For example:
 
