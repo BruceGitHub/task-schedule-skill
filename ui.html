@@ -279,7 +279,7 @@
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Grafico log</th><td><strong>Grafico log</strong> mostra le modifiche al piano e i task completati per giorno negli ultimi 14 giorni. Ogni aggiornamento fatto dalla UI o dalla chat passa da Python e aggiunge una voce datata a <code>## Log</code>. Le vecchie righe senza data restano nel piano ma non vengono attribuite a giorni inventati.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
-              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong>, <strong>Stop</strong> e <strong>Reset</strong> controllano il timer della UI. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong> e <strong>Stop</strong> controllano il timer della UI. <strong>Reset</strong> ferma il suono e riporta il ciclo al lavoro iniziale, con contatore a zero e durata completa. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
               <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Parte quando il task diventa il focus, si ferma durante le pause Pomodoro e resta fermo dopo la pausa finché non lo riprendi o entra in focus un altro task. Allo scadere suona un breve avviso diverso dal Pomodoro. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
@@ -1160,9 +1160,13 @@
         persistTimer();
       });
       byId("timer-reset").addEventListener("click", () => {
+        stopTimerBell();
+        if (byId("break-dialog").open) byId("break-dialog").close();
+        timerState.phase = "work";
+        timerState.completed = 0;
         timerState.running = false;
         timerState.deadline = 0;
-        timerState.remainingMs = phaseDuration(timerState.phase);
+        timerState.remainingMs = phaseDuration("work");
         paintTimer();
         persistTimer();
       });
