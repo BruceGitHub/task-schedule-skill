@@ -134,6 +134,9 @@
       .active-task-name { font-size: 14px; font-weight: 650; line-height: 1.3; }
       .active-task-meta { color: var(--muted); font-size: 12px; }
       .active-empty { margin: 0; color: var(--muted); font-size: 13px; }
+      .sidebar-separator { height: 1px; border: 0; margin: 14px 0 11px; background: var(--line); }
+      .waiting-heading { margin: 0 0 7px; font-size: 14px; }
+      .waiting-task-link { border-left: 3px solid #87958a; }
       .task-list { display: grid; gap: 6px; }
       .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: calc(var(--sticky-top-height, 250px) + 15px); }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
@@ -358,6 +361,11 @@
         </div>
         <p class="wip-caption" id="wip-caption">Task attivi</p>
         <div class="active-task-list" id="active-task-list"></div>
+        <hr class="sidebar-separator" />
+        <section aria-labelledby="waiting-heading">
+          <h3 class="waiting-heading" id="waiting-heading">In attesa</h3>
+          <div class="active-task-list" id="waiting-task-list"></div>
+        </section>
       </aside>
       </div>
     </main>
@@ -845,6 +853,26 @@
             const weight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
             addText(link, "span", "active-task-meta", `${task.pri} · ${weight} · ${labels[task.status] || task.status}`);
             activeList.append(link);
+          }
+        }
+        const waitingList = byId("waiting-task-list");
+        waitingList.replaceChildren();
+        const waitingTasks = state.tasks.filter((task) => isWaitingTask(task) && task.status !== "done");
+        if (!waitingTasks.length) {
+          addText(waitingList, "p", "active-empty", "Nessun task in attesa");
+        } else {
+          for (const task of waitingTasks) {
+            const link = document.createElement("a");
+            link.className = "active-task-link waiting-task-link";
+            link.href = `#task-${task.id}`;
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              goToTask(task.id);
+            });
+            addText(link, "span", "active-task-name", `${task.id} · ${task.task}`);
+            const weight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
+            addText(link, "span", "active-task-meta", `${task.pri} · ${weight} · ${labels[task.status] || task.status}`);
+            waitingList.append(link);
           }
         }
 
