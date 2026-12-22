@@ -25,7 +25,7 @@ Plan work so **human reasoning quality drives the pace**, not model responsivene
 - Default path: `plan.md` in the current working directory (or the path the user specifies). If a plan file already exists, use it.
 - The plan file is the source of truth. Always read it before answering scheduling/check questions; update it after changes.
 - The `Status:` comment above the task table defines available status values. Add custom values there, separated by `|`; custom states count as active until changed to `todo` or `done`.
-- `## Config` defines numeric priority weights and Pomodoro durations. Higher priority weights are selected first; the UI reads these values from the same plan.
+- `## Config` defines numeric priority weights, Pomodoro durations, and `Plan polling minutes`. Higher priority weights are selected first; the UI rereads the plan at the configured interval without resetting an unchanged running timer.
 - `Plan version` inside `## Config` identifies the plan schema for migrations. An unversioned plan is v1; preserve its values and add only missing v1 defaults. Do not rewrite a plan whose version is newer than the supported schema.
 - `## Break Messages` stores both generated and fixed fallback messages with per-message used checkboxes. Python helpers update this section in the same plan file.
 - When the CLI is available, use it for state transitions so chat and UI share the same selection and update logic. If the plan is outside the CLI repository, set `PLAN_FILE` to its absolute path and invoke the CLI repository's Makefile: `PLAN_FILE="/absolute/path/to/plan.md" make -f "/absolute/path/to/task-schedule-skill/Makefile" next` (and similarly for `take`, `done`, `waiting`, or `active`). Do not assume the skill installation directory contains the CLI files.
@@ -53,7 +53,7 @@ Use the same active `plan.md` when the user asks for an action from chat:
 - Add a task with `plan.py add-task` and a JSON object on stdin (`task`, `priority`, `context`, `mode`, optional `minutes` and `note`).
 - Edit a task with `plan.py edit-task` and a JSON object on stdin (`id` plus any of `title`, `note`, `status`, `priority`, `minutes`). Use an empty value to disable the optional task micro timer.
 - Change the WIP cap with `plan.py set-wip-limit N`.
-- Change timer durations, bell duration, or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`). `Bell seconds` accepts 1–30; default 7.
+- Change timer durations, `Plan polling minutes`, bell duration, or sound/message toggles with `plan.py set-config` and JSON on stdin (`key`, `value`). `Plan polling minutes` accepts 1–1440; default 1. `Bell seconds` accepts 1–30; default 7.
 - Create a plan with `plan.py create-plan NAME.md`; when opening a different plan in the UI, start it with that plan's absolute path.
 - Use `make next`, `make take T1`, `make done T1`, and `make waiting T1` for task flow; respond to requests like “what should I check?” using the review-routing workflow above.
 - Refresh message pools with `plan.py update-messages` and JSON on stdin (`generated`, `fallback`).
@@ -81,6 +81,7 @@ For natural-language task requests, map “add a task” to `add-task`, title/no
 - Short break minutes: 5
 - Long break minutes: 15
 - Long break every: 4
+- Plan polling minutes: 1
 - Editor URI: vscode://file
 - Timer bell: on
 - Bell seconds: 7

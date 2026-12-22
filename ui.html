@@ -316,7 +316,7 @@
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Grafico log</th><td><strong>Grafico log</strong> mostra le modifiche al piano e i task completati per giorno negli ultimi 14 giorni. Ogni aggiornamento fatto dalla UI o dalla chat passa da Python e aggiunge una voce datata a <code>## Log</code>. Le vecchie righe senza data restano nel piano ma non vengono attribuite a giorni inventati.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
-              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong> e <strong>Stop</strong> controllano il timer della UI. <strong>Reset</strong> ferma il suono e riporta il ciclo al lavoro iniziale, con contatore a zero e durata completa. <strong>Ricarica configurazione</strong> rilegge i tempi dal piano; nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong> e <strong>Stop</strong> controllano il timer della UI. <strong>Reset</strong> ferma il suono e riporta il ciclo al lavoro iniziale, con contatore a zero e durata completa. Il piano viene riletto ogni intervallo configurato da <code>Plan polling minutes</code>; <strong>Ricarica configurazione</strong> forza subito una rilettura e applica i nuovi tempi. Nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
               <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Parte quando il task diventa il focus, si ferma durante le pause Pomodoro e resta fermo dopo la pausa finché non lo riprendi o entra in focus un altro task. Allo scadere suona un breve avviso diverso dal Pomodoro. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
@@ -410,6 +410,7 @@
       const byId = (id) => document.getElementById(id);
       let selectedTaskId = null;
       let latestState = null;
+      let renderedStateSnapshot = "";
       let currentWipLimit = 3;
       let timerAudioContext = null;
       const timerBellOscillators = new Set();
@@ -419,6 +420,8 @@
       let timerState = null;
       let timerStorageKey = "";
       let timerConfigKey = "";
+      let planPollingInterval = null;
+      let planPollingMinutes = null;
       let microTimer = null;
       let lastMicroFocusId = null;
       let pendingMicroFocusId = null;
@@ -883,6 +886,7 @@
 
       function render(state) {
         latestState = state;
+        renderedStateSnapshot = JSON.stringify(state);
         updateStickyOffset();
         byId("message").textContent = "";
         byId("connection").textContent = "Connesso online";
@@ -892,6 +896,7 @@
         byId("wip-increase").disabled = currentWipLimit >= 99;
         byId("task-count").textContent = `${state.tasks.length} task`;
         configureTimer(state);
+        configurePlanPolling(state.plan_poll_minutes);
         if (byId("activity-dialog").open) renderActivityChart(state);
         const planPath = state.plan_path || "";
         byId("plan-path").textContent = planPath;
@@ -1205,11 +1210,22 @@
         }
       }
 
-      async function loadState() {
+      function configurePlanPolling(minutes) {
+        const intervalMinutes = Number.isInteger(minutes) && minutes > 0 ? Math.min(minutes, 1440) : 1;
+        if (planPollingMinutes === intervalMinutes && planPollingInterval !== null) return;
+        if (planPollingInterval !== null) window.clearInterval(planPollingInterval);
+        planPollingMinutes = intervalMinutes;
+        planPollingInterval = window.setInterval(() => {
+          if (!document.hidden) loadState(true);
+        }, intervalMinutes * 60 * 1000);
+      }
+
+      async function loadState(isPolling = false) {
         try {
           const response = await fetch("/api/state", { cache: "no-store" });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Errore nel caricamento del piano.");
+          if (isPolling && JSON.stringify(data) === renderedStateSnapshot) return;
           render(data);
         } catch (error) {
           byId("connection").textContent = "Piano non raggiungibile";

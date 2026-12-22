@@ -127,6 +127,7 @@ Example configuration:
 - Short break minutes: 5
 - Long break minutes: 15
 - Long break every: 4
+- Plan polling minutes: 1
 - Editor URI: vscode://file
 - Timer bell: on
 - Bell seconds: 7
@@ -142,6 +143,7 @@ Example configuration:
 | `Short break minutes` | Short break duration. | 1–60; default 5. |
 | `Long break minutes` | Long break duration. | 1–120; default 15. |
 | `Long break every` | Number of work intervals before a long break. | 1–20; default 4. |
+| `Plan polling minutes` | How often the UI rereads the loaded Markdown plan and refreshes its state. | 1–1440 minutes; default 1. |
 | `Editor URI` | URI handler used by the UI’s editor link. | Default `vscode://file`; supports VS Code, VSCodium, Cursor, Zed, Sublime Text, Atom, IntelliJ IDEA, and JetBrains URI schemes. |
 | `Timer bell` | Play a small browser bell when a timer phase ends. | `on` or `off`; default on. |
 | `Bell seconds` | How long the repeated chime plays when a timer phase ends. | 1–30 seconds; default 7. |
@@ -149,7 +151,7 @@ Example configuration:
 | `Break messages` | Show a friendly message when a work interval ends. | `on` or `off`; default on. |
 | `Generate break messages` | Allow the agent to refresh the generated message pool. | `on` or `off`; default on. Turn off to skip generation and save tokens; the fixed pool remains available. |
 
-The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Settings come from that plan’s `## Config` section. `Plan version` identifies its schema; plans without it are interpreted as v1. On server startup, v1 migrations add missing defaults to the loaded Markdown while preserving existing values. After editing the file, use **Ricarica configurazione**. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. The skill also generates a fresh pool on every actual server start or restart it performs from chat. Python contains no message text.
+The UI timer starts **stopped**. Its current phase and remaining time are stored in the browser for the loaded plan path. Settings come from that plan’s `## Config` section. `Plan version` identifies its schema; plans without it are interpreted as v1. On server startup, v1 migrations add missing defaults to the loaded Markdown while preserving existing values. The UI rereads the plan every `Plan polling minutes` (default 1, range 1–1440); **Ricarica configurazione** forces an immediate reread. Set `Work minutes`, `Short break minutes`, `Long break minutes`, `Long break every`, `Plan polling minutes`, and `Bell seconds` there. Generated break messages, fixed fallbacks, and their used checkboxes are stored together in that same plan’s `## Break Messages` section. When the pool is exhausted, Python sets `Update: yes`; the agent uses the Python updater to save a fresh pool. The skill also generates a fresh pool on every actual server start or restart it performs from chat. Python contains no message text.
 
 Each task may include an optional `Minutes` table value (1–180). When the focused task has a value, the UI shows a separate micro timer. It starts automatically when that task becomes the focus, stops during Pomodoro breaks, and stays stopped after a break until resumed or the next focused task starts. Its remaining time is stored in the browser for that plan and task; at expiry it plays a short chime distinct from the Pomodoro bell. Leave the field blank or use `-` to disable it. The optional column is backward-compatible and does not change the plan schema version.
 

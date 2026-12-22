@@ -24,6 +24,7 @@ NEW_PLAN_TEMPLATE = """# Work Session Plan
 - Short break minutes: 5
 - Long break minutes: 15
 - Long break every: 4
+- Plan polling minutes: 1
 - Editor URI: vscode://file
 - Timer bell: on
 - Bell seconds: 7
@@ -383,6 +384,7 @@ def ensure_plan_config(path: str) -> bool:
         ("Short break minutes", "5"),
         ("Long break minutes", "15"),
         ("Long break every", "4"),
+        ("Plan polling minutes", "1"),
         ("Editor URI", "vscode://file"),
         ("Timer bell", "on"),
         ("Bell seconds", "7"),
@@ -474,6 +476,7 @@ def plan_config(md: str, tasks: list[dict[str, str]] | None = None) -> dict:
         "short_break_minutes": max(1, min(60, int_or_default(get_config_value(md, "Short break minutes", "5"), 5))),
         "long_break_minutes": max(1, min(120, int_or_default(get_config_value(md, "Long break minutes", "15"), 15))),
         "long_break_every": max(1, min(20, int_or_default(get_config_value(md, "Long break every", "4"), 4))),
+        "plan_poll_minutes": max(1, min(1440, int_or_default(get_config_value(md, "Plan polling minutes", "1"), 1))),
         "bell_seconds": max(1, min(30, int_or_default(get_config_value(md, "Bell seconds", "7"), 7))),
         "editor_uri": editor_uri,
         "timer_bell": get_config_flag(md, "Timer bell", True),

@@ -13,6 +13,7 @@
 - Short break minutes: 5
 - Long break minutes: 15
 - Long break every: 4
+- Plan polling minutes: 1
 - Editor URI: vscode://file
 
 ## Current (fast path — read this, not the log)
