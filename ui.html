@@ -43,7 +43,20 @@
       .focus { padding: 15px 18px; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
       .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
       .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
-      .focus-detail { margin: 0 0 10px; color: #d6e5dc; font-size: 13px; }
+      .focus-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; margin: 0 0 10px; color: #e4eee8; font-size: 13px; }
+      .hero-context { display: inline-flex; align-items: center; align-self: flex-start; max-width: 100%; padding: 0 12px 0 0; border: 0; border-right: 3px solid #d59a3d; background: transparent; color: #fff; }
+      .hero-context-value { overflow-wrap: anywhere; font-size: 15px; font-style: italic; font-weight: 700; }
+      .hero-note { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin: 0 0 8px; color: #e4eee8; font-size: 14px; line-height: 1.35; }
+      .hero-note[hidden] { display: none; }
+      .hero-note-label { flex: none; color: #fff; font-size: 12px; font-weight: 700; }
+      .hero-note-text { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; font-weight: 700; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      .focus-meta { display: flex; align-self: stretch; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin: auto 0 0; text-align: right; }
+      .hero-meta-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 9px; border: 1px solid #b5cfc0; font-size: 14px; line-height: 1.2; }
+      .hero-priority-chip { background: #d6e5dc; color: #173c2e; }
+      .hero-status-chip { background: #fff3d8; color: #49340e; }
+      .hero-meta-label { font-size: 12px; font-weight: 650; }
+      .hero-meta-value { font-size: 15px; font-weight: 750; }
+      .focus-meta-empty { align-self: flex-end; color: #e4eee8; font-size: 14px; }
       .micro-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; padding: 8px 10px; background: #193e31; color: #f5faf6; }
       .micro-timer[hidden] { display: none; }
       .micro-timer strong { min-width: 62px; font-size: 19px; font-variant-numeric: tabular-nums; }
@@ -64,7 +77,7 @@
       .timer-controls button:hover { background: white; }
       .timer-controls button:disabled { opacity: .48; cursor: default; }
       .timer .micro-timer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 8px; }
-      .timer .micro-timer-label { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .timer .micro-timer-label { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; white-space: normal; line-height: 1.3; }
       .timer .micro-timer button { padding: 5px 7px; white-space: nowrap; }
       #micro-timer[hidden] { display: grid; visibility: hidden; }
       .dialog { width: min(680px, calc(100vw - 28px)); max-height: min(82vh, 760px); margin: auto; border: 1px solid var(--line); padding: 0; color: var(--ink); background: var(--paper); box-shadow: 0 20px 70px #10251c55; }
@@ -243,6 +256,7 @@
           <p class="section-label" id="focus-label">Focus attuale</p>
           <h2 class="focus-title" id="focus-title">Caricamento del piano…</h2>
           <p class="focus-detail" id="focus-detail"></p>
+          <p class="hero-note" id="hero-note" hidden></p>
           <div class="next-callout" id="next-callout" hidden>
             <span class="next-callout-label">Prossimo</span>
             <strong class="next-callout-title" id="next-callout-title"></strong>
@@ -254,6 +268,7 @@
             </button>
             <button class="primary" id="next-button" type="button">Scegli il prossimo task</button>
           </div>
+          <div class="focus-meta" id="focus-meta"></div>
         </div>
         <div class="timer" aria-label="Timer Pomodoro">
           <div class="timer-display">
@@ -570,7 +585,6 @@
         prepareTimerAudio();
         microTimer.running = true;
         microTimer.lastTickAt = Date.now();
-        byId("micro-timer-label").textContent = `In corso · ${microTimer.taskId} · ${microTimer.taskTitle}`;
         paintMicroTimer();
         persistMicroTimer();
       }
@@ -585,7 +599,7 @@
           return;
         }
         box.hidden = false;
-        byId("micro-timer-label").textContent = `Tempo dedicato · ${task.id} · ${task.task}`;
+        byId("micro-timer-label").textContent = "Timer per questo task:";
         const storageKey = `task-schedule-microtimer:${planPath || "default"}:${task.id}`;
         if (microTimer?.taskId === task.id && microTimer.storageKey === storageKey && microTimer.durationMs === minutes * 60_000) {
           if (autoStart) {
@@ -640,7 +654,6 @@
           microTimer.lastTickAt = 0;
           persistMicroTimer();
           paintMicroTimer();
-          byId("micro-timer-label").textContent = `Tempo scaduto · ${microTimer.taskId}`;
           playMicroTimerAlarm();
           return;
         }
@@ -656,7 +669,6 @@
         microTimer.lastTickAt = 0;
         paintMicroTimer();
         persistMicroTimer();
-        byId("micro-timer-label").textContent = `Fermo durante la pausa · ${microTimer.taskId}`;
       }
 
       function playTimerBell() {
@@ -913,7 +925,43 @@
         byId("focus-label").textContent = focus ? "Focus attuale" : "Prossimo task";
         byId("focus-title").textContent = selected ? `${selected.id} · ${selected.task}` : "Nessun task aperto";
         const selectedWeight = selected ? priorityList.find((priority) => priority.name === selected.pri)?.weight ?? "?" : "";
-        byId("focus-detail").textContent = selected ? `${selected.pri} · ${selectedWeight} · ${selected.ctx} · ${labels[selected.status] || selected.status}` : "Aggiungi un task a plan.md per iniziare.";
+        const focusDetail = byId("focus-detail");
+        focusDetail.replaceChildren();
+        const contextText = String(selected?.ctx || "").trim();
+        if (selected && contextText && !/^[-–—]+$/.test(contextText)) {
+          const context = document.createElement("span");
+          context.className = "hero-context";
+          context.setAttribute("aria-label", `Contesto: ${contextText}`);
+          addText(context, "strong", "hero-context-value", contextText);
+          focusDetail.append(context);
+        }
+        const noteText = String(selected?.notes || "").trim();
+        const heroNote = byId("hero-note");
+        heroNote.replaceChildren();
+        heroNote.hidden = !noteText || noteText === "-";
+        if (!heroNote.hidden) {
+          heroNote.title = noteText;
+          addText(heroNote, "span", "hero-note-label", "Nota");
+          addText(heroNote, "span", "hero-note-text", noteText);
+        } else {
+          heroNote.removeAttribute("title");
+        }
+        const focusMeta = byId("focus-meta");
+        focusMeta.replaceChildren();
+        if (selected) {
+          const priority = document.createElement("span");
+          priority.className = "hero-meta-chip hero-priority-chip";
+          addText(priority, "span", "hero-meta-label", "Priorità");
+          addText(priority, "strong", "hero-meta-value", `${selected.pri} · ${selectedWeight}`);
+          focusMeta.append(priority);
+          const status = document.createElement("span");
+          status.className = "hero-meta-chip hero-status-chip";
+          addText(status, "span", "hero-meta-label", "Stato");
+          addText(status, "strong", "hero-meta-value", labels[selected.status] || selected.status);
+          focusMeta.append(status);
+        } else {
+          addText(focusMeta, "span", "focus-meta-empty", "Aggiungi un task a plan.md per iniziare.");
+        }
         const nextCallout = byId("next-callout");
         nextCallout.hidden = !next;
         byId("next-callout-title").textContent = next ? `${next.id} · ${next.task}` : "";
@@ -1245,7 +1293,6 @@
         microTimer.running = false;
         microTimer.lastTickAt = 0;
         microTimer.remainingMs = microTimer.durationMs;
-        byId("micro-timer-label").textContent = `Tempo dedicato · ${microTimer.taskId} · ${microTimer.taskTitle}`;
         paintMicroTimer();
         persistMicroTimer();
       });
