@@ -46,6 +46,7 @@
       .focus-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; margin: 0 0 10px; color: #e4eee8; font-size: 13px; }
       .hero-context { display: inline-flex; align-items: center; align-self: flex-start; max-width: 100%; padding: 0 12px 0 0; border: 0; border-right: 3px solid #d59a3d; background: transparent; color: #fff; }
       .hero-context-value { overflow-wrap: anywhere; font-size: 15px; font-style: italic; font-weight: 700; }
+      .hero-context a, .task-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
       .hero-note { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin: 0 0 8px; color: #e4eee8; font-size: 14px; line-height: 1.35; }
       .hero-note[hidden] { display: none; }
       .hero-note-label { flex: none; color: #fff; font-size: 12px; font-weight: 700; }
@@ -138,14 +139,16 @@
       .active-task-pin .action.complete:hover { border-color: #174b39; background: #174b39; color: #fff; }
       .active-task-pin .priority-select, .active-task-pin .status-select { border: 1px solid #52685c; background: #fff; color: #17231f; font-weight: 600; }
       .active-task-pin .task-minutes { border-color: #52685c; color: #17231f; }
-      .task-form { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .7fr) minmax(130px, 1fr) minmax(95px, .7fr) minmax(90px, .6fr); grid-template-areas: "task pri ctx mode minutes" "add . . . ."; gap: 8px; padding: 10px; margin: 0 0 6px; background: var(--paper); }
+      .task-form { display: grid; grid-template-columns: minmax(180px, 1.6fr) minmax(90px, .7fr) minmax(240px, 2.3fr) minmax(68px, .35fr) minmax(60px, .3fr); grid-template-areas: "task pri ctx mode minutes" "add . . . ."; gap: 8px; padding: 10px; margin: 0 0 6px; background: var(--paper); }
       .task-form label:nth-child(1) { grid-area: task; }
       .task-form label:nth-child(2) { grid-area: pri; }
       .task-form label:nth-child(3) { grid-area: ctx; }
       .task-form label:nth-child(4) { grid-area: mode; }
       .task-form label:nth-child(5) { grid-area: minutes; }
       .task-form label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-      .task-form input, .task-form select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 0; padding: 9px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
+      .task-form input, .task-form select, .task-form textarea { width: 100%; min-width: 0; height: 38px; border: 1px solid var(--line); border-radius: 0; padding: 8px 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
+      #task-form input, #task-form select, #task-form textarea { box-sizing: border-box; height: 38px; min-height: 38px; line-height: 20px; }
+      #task-form textarea { resize: none; }
       .task-form button { grid-area: add; align-self: end; justify-self: start; min-height: 38px; padding: 8px 13px; }
       .active-sidebar { position: sticky; top: calc(var(--sticky-top-height, 250px) + 10px); z-index: 20; align-self: start; max-height: calc(100vh - var(--sticky-top-height, 250px) - 20px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; background: #e8eee8; }
       .active-sidebar h2 { font-size: 17px; }
@@ -370,7 +373,7 @@
               <select name="pri" id="new-task-priority"></select>
             </label>
             <label>Contesto
-              <input name="ctx" maxlength="80" required placeholder="es. documentazione" />
+              <textarea name="ctx" maxlength="1000" required rows="1" placeholder="Contesto o link HTML"></textarea>
             </label>
             <label>Modalità
               <select name="mode"><option>FAST</option><option>LONG</option></select>
@@ -430,6 +433,52 @@
         element.textContent = value || "";
         parent.append(element);
         return element;
+      }
+
+      function appendContextContent(parent, value) {
+        const template = document.createElement("template");
+        template.innerHTML = String(value || "");
+        const appendLink = (href, label) => {
+          let safeUrl;
+          try {
+            const parsed = new URL(href, window.location.href);
+            if (["http:", "https:", "mailto:"].includes(parsed.protocol)) safeUrl = parsed.href;
+          } catch (_error) { /* Render unsafe or malformed links as plain text. */ }
+          if (!safeUrl) {
+            parent.append(document.createTextNode(label || href));
+            return;
+          }
+          const link = document.createElement("a");
+          link.href = safeUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = label || "Vai";
+          parent.append(link);
+        };
+        const appendText = (text) => {
+          const urlPattern = /https?:\/\/[^\s<>]+/gi;
+          let cursor = 0;
+          for (const match of text.matchAll(urlPattern)) {
+            parent.append(document.createTextNode(text.slice(cursor, match.index)));
+            appendLink(match[0], "Vai");
+            cursor = match.index + match[0].length;
+          }
+          parent.append(document.createTextNode(text.slice(cursor)));
+        };
+        const appendNode = (node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            appendText(node.textContent || "");
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node.tagName.toLowerCase() === "a") {
+            const href = node.getAttribute("href") || "";
+            appendLink(href, node.textContent || "Vai");
+            return;
+          }
+          for (const child of node.childNodes) appendNode(child);
+        };
+        for (const node of template.content.childNodes) appendNode(node);
       }
 
       function renderActivityChart(state) {
@@ -932,7 +981,10 @@
           const context = document.createElement("span");
           context.className = "hero-context";
           context.setAttribute("aria-label", `Contesto: ${contextText}`);
-          addText(context, "strong", "hero-context-value", contextText);
+          const contextValue = document.createElement("strong");
+          contextValue.className = "hero-context-value";
+          appendContextContent(contextValue, contextText);
+          context.append(contextValue);
           focusDetail.append(context);
         }
         const noteText = String(selected?.notes || "").trim();
@@ -1062,7 +1114,12 @@
           prioritySelect.addEventListener("change", () => runAction("priority", task.id, { priority: prioritySelect.value }));
           main.append(line);
           const taskWeight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
-          addText(main, "p", "task-meta", `${task.pri} · ${taskWeight} · ${task.ctx} · ${task.mode}`);
+          const taskMeta = document.createElement("p");
+          taskMeta.className = "task-meta";
+          taskMeta.append(document.createTextNode(`${task.pri} · ${taskWeight} · `));
+          appendContextContent(taskMeta, task.ctx);
+          taskMeta.append(document.createTextNode(` · ${task.mode}`));
+          main.append(taskMeta);
           if (task.notes && task.notes !== "-") {
             const note = document.createElement("p");
             note.className = "task-note";
@@ -1278,6 +1335,12 @@
           task: form.get("task"), pri: form.get("pri"), ctx: form.get("ctx"), mode: form.get("mode"), minutes: form.get("minutes")
         });
       });
+      const contextField = byId("task-form").elements.ctx;
+      contextField.addEventListener("input", () => {
+        contextField.style.height = "38px";
+        contextField.style.height = `${Math.max(38, contextField.scrollHeight)}px`;
+      });
+      byId("task-form").addEventListener("reset", () => { contextField.style.height = "38px"; });
       byId("micro-timer-start").addEventListener("click", () => {
         startMicroTimer();
       });

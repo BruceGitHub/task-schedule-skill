@@ -822,8 +822,8 @@ def add_task(path: str, title: str, pri: str, ctx: str, mode: str, minutes: str 
         raise ValueError("Il nome del task deve essere entro 200 caratteri.")
     if not ctx:
         raise ValueError("Inserisci il contesto del task.")
-    if len(ctx) > 80:
-        raise ValueError("Il contesto deve essere entro 80 caratteri.")
+    if len(ctx) > 1000:
+        raise ValueError("Il contesto deve essere entro 1000 caratteri.")
     if pri not in priorities:
         raise ValueError("La priorità deve essere definita in plan.md.")
     if mode not in {"FAST", "LONG"}:
