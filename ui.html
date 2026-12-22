@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" id="app-favicon" type="image/svg+xml" href="/favicon.svg" />
     <title>Piano di lavoro</title>
     <style>
       :root {
@@ -170,7 +170,7 @@
       .waiting-heading { margin: 0 0 7px; font-size: 14px; }
       .waiting-task-link { border-left: 3px solid #87958a; }
       .task-list { display: grid; gap: 6px; }
-      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: calc(var(--sticky-top-height, 250px) + 15px); }
+      .task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-items: start; padding: 12px 14px; background: var(--paper); scroll-margin-top: calc(var(--sticky-top-height, 250px) + var(--task-entry-sticky-height, 0px) + 15px); }
       .task:focus { outline: 3px solid #e6a84b; outline-offset: 2px; }
       .task-main { min-width: 0; }
       .task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 11px; }
@@ -316,7 +316,7 @@
               <tr><th>Task completati</th><td>Quelli completati restano in fondo alla lista. In chat: “Segna T6 completato” o “T6 fatto”.</td></tr>
               <tr><th>Grafico log</th><td><strong>Grafico log</strong> mostra le modifiche al piano e i task completati per giorno negli ultimi 14 giorni. Ogni aggiornamento fatto dalla UI o dalla chat passa da Python e aggiunge una voce datata a <code>## Log</code>. Le vecchie righe senza data restano nel piano ma non vengono attribuite a giorni inventati.</td></tr>
               <tr><th>Limite WIP</th><td>I pulsanti <strong>−</strong> e <strong>+</strong> cambiano il limite nel piano; l’elenco mostra i task attivi. In chat: “Imposta il limite WIP a 4”.</td></tr>
-              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong> e <strong>Stop</strong> controllano il timer della UI. <strong>Reset</strong> ferma il suono e riporta il ciclo al lavoro iniziale, con contatore a zero e durata completa. Il piano viene riletto ogni intervallo configurato da <code>Plan polling minutes</code>; <strong>Ricarica configurazione</strong> forza subito una rilettura e applica i nuovi tempi. Nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
+              <tr><th>Timer Pomodoro</th><td><strong>Avvia</strong> e <strong>Stop</strong> controllano il timer della UI. <strong>Reset</strong> ferma il suono e riporta il ciclo al lavoro iniziale, con contatore a zero e durata completa. Quando il timer scade cambia l’icona e il titolo della scheda; per ricevere anche una notifica desktop, consenti le notifiche del browser al primo avvio. Il piano viene riletto ogni intervallo configurato da <code>Plan polling minutes</code>; <strong>Ricarica configurazione</strong> forza subito una rilettura e applica i nuovi tempi. Nei piani vecchi aggiunge le impostazioni mancanti con valori predefiniti nello stesso Markdown, senza sostituire quelle presenti. Quando finisce il lavoro, <strong>Pausa</strong> avvia il conto alla rovescia della pausa oppure <strong>Prosegui</strong> salta la pausa e avvia il lavoro successivo. Quando finisce la pausa, puoi <strong>Riprendi il lavoro</strong> o scegliere <strong>Ancora pausa</strong>. In entrambi i popup, <strong>Chiudi senza azione</strong> lascia il timer fermo. In chat puoi configurare i tempi, per esempio: “Imposta lavoro 30 minuti, pausa breve 5 e pausa lunga 15”.</td></tr>
               <tr><th>Micro timer task</th><td>Imposta i minuti nella creazione del task o nel campo <strong>min —</strong> del task. Vuoto disattiva il timer. Parte quando il task diventa il focus, si ferma durante le pause Pomodoro e resta fermo dopo la pausa finché non lo riprendi o entra in focus un altro task. Allo scadere suona un breve avviso diverso dal Pomodoro. In chat: “Imposta 20 minuti per T3” o “Rimuovi il micro timer da T3”.</td></tr>
               <tr><th>Campanella e messaggi</th><td>La campanella e la sua durata in secondi si configurano in <code>## Config</code>; pool generato, fallback e flag usati sono in <code>## Break Messages</code>. In chat: “Disattiva la campanella”, “Imposta la campanella a 7 secondi”, “Disattiva la generazione dei messaggi” o “Aggiorna i messaggi della pausa”.</td></tr>
               <tr><th>Verifica e revisione</th><td>In chat: “Cosa devo verificare?” o “Rivedi le modifiche e dimmi il prossimo task”.</td></tr>
@@ -411,6 +411,7 @@
       let selectedTaskId = null;
       let latestState = null;
       let renderedStateSnapshot = "";
+      let timerAlertTimeout = null;
       let currentWipLimit = 3;
       let timerAudioContext = null;
       const timerBellOscillators = new Set();
@@ -528,7 +529,9 @@
 
       function updateStickyOffset() {
         const height = Math.ceil(byId("top-area").getBoundingClientRect().height);
+        const taskEntryHeight = Math.ceil(byId("task-entry-sticky").getBoundingClientRect().height);
         document.documentElement.style.setProperty("--sticky-top-height", `${height}px`);
+        document.documentElement.style.setProperty("--task-entry-sticky-height", `${taskEntryHeight}px`);
       }
 
       function button(label, className, action, taskId) {
@@ -545,7 +548,8 @@
         const row = byId(`task-${taskId}`);
         if (!row) return;
         row.focus({ preventScroll: true });
-        row.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+        if (row.closest("#active-task-pin")) return;
+        row.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       }
 
       function phaseDuration(phase) {
@@ -678,6 +682,7 @@
 
       function playMicroTimerAlarm() {
         prepareTimerAudio();
+        showTimerAlert("Micro timer terminato", 4);
         if (!timerAudioContext) return;
         const start = timerAudioContext.currentTime;
         // A short descending three-note chime, distinct from the Pomodoro bell.
@@ -762,6 +767,34 @@
           try { oscillator.stop(); } catch (_error) { /* It may already have ended. */ }
         }
         timerBellOscillators.clear();
+        clearTimerAlert();
+      }
+
+      function requestTimerNotificationPermission() {
+        if (!("Notification" in window) || Notification.permission !== "default") return;
+        try { Notification.requestPermission(); }
+        catch (_error) { /* The favicon and in-page dialog remain available. */ }
+      }
+
+      function showTimerAlert(message, seconds = 7) {
+        const bellIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="#b42318"/><path d="M16 45h32l-4-5V28a12 12 0 0 0-24 0v12zM26 50a6 6 0 0 0 12 0" fill="white" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>';
+        byId("app-favicon").href = `data:image/svg+xml,${encodeURIComponent(bellIcon)}`;
+        document.title = `🔔 ${message} · Piano di lavoro`;
+        if (timerAlertTimeout !== null) window.clearTimeout(timerAlertTimeout);
+        timerAlertTimeout = window.setTimeout(clearTimerAlert, Math.max(4, seconds) * 1000);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            const notification = new Notification("Timer terminato", { body: message, icon: "/favicon.svg", tag: "task-schedule-timer" });
+            notification.onclick = () => { window.focus(); notification.close(); };
+          } catch (_error) { /* The tab icon still signals the timer alert. */ }
+        }
+      }
+
+      function clearTimerAlert() {
+        if (timerAlertTimeout !== null) window.clearTimeout(timerAlertTimeout);
+        timerAlertTimeout = null;
+        byId("app-favicon").href = "/favicon.svg";
+        document.title = "Piano di lavoro";
       }
 
       function openBreakDialog(message = "", mode = "work-end", completedBreakPhase = "short") {
@@ -792,6 +825,7 @@
 
       function startTimer() {
         stopTimerBell();
+        requestTimerNotificationPermission();
         prepareTimerAudio();
         if (timerRemaining() <= 0) timerState.remainingMs = phaseDuration(timerState.phase);
         timerState.running = true;
@@ -816,6 +850,7 @@
           timerState.remainingMs = 0;
           const completedPhase = timerState.phase;
           const enteringBreak = advanceTimerPhase();
+          showTimerAlert(enteringBreak ? "Sessione di lavoro terminata" : "Pausa terminata", timerConfig?.bell_seconds || 7);
           playTimerBell();
           if (enteringBreak) {
             stopMicroTimerForBreak();
@@ -930,10 +965,10 @@
           for (const task of activeTasks) {
             const link = document.createElement("a");
             link.className = "active-task-link";
-            link.href = `#task-${task.id}`;
+            link.href = "#focus";
             link.addEventListener("click", (event) => {
               event.preventDefault();
-              goToTask(task.id);
+              runAction("take", task.id);
             });
             addText(link, "span", "active-task-name", `${task.id} · ${task.task}`);
             const weight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
@@ -950,10 +985,10 @@
           for (const task of waitingTasks) {
             const link = document.createElement("a");
             link.className = "active-task-link waiting-task-link";
-            link.href = `#task-${task.id}`;
+            link.href = "#focus";
             link.addEventListener("click", (event) => {
               event.preventDefault();
-              goToTask(task.id);
+              runAction("take", task.id);
             });
             addText(link, "span", "active-task-name", `${task.id} · ${task.task}`);
             const weight = priorityList.find((priority) => priority.name === task.pri)?.weight ?? "?";
