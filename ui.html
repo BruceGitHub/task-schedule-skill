@@ -71,6 +71,7 @@
       .focus-actions button { margin: 0; }
       .timer { min-height: 230px; border-left: 1px solid #477764; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
       .timer-display { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .timer-display.is-stopped .timer-phase, .timer-display.is-stopped .timer-countdown { color: #ffaaa0; }
       .timer-phase { color: #d6e5dc; font-size: 12px; }
       .timer-countdown { font-size: 27px; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
       .timer-controls { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -577,6 +578,7 @@
           ? `${phaseNames.work} · ${timerState.completed % timerConfig.long_break_every}/${timerConfig.long_break_every}`
           : phaseNames[timerState.phase];
         byId("timer-countdown").textContent = `${minutesText}:${secondsText}`;
+        byId("timer-countdown").closest(".timer-display").classList.toggle("is-stopped", !timerState.running);
         byId("timer-start").disabled = timerState.running;
         byId("timer-start").textContent = timerState.remainingMs < phaseDuration(timerState.phase) ? "Riprendi" : "Avvia";
         byId("timer-stop").disabled = !timerState.running;
