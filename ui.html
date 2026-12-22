@@ -39,7 +39,7 @@
       .plan-path { min-width: 180px; max-width: min(620px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .path-action { padding: 5px 8px; text-decoration: none; }
       .path-feedback { color: var(--green); font-size: 12px; }
-      .overview { display: grid; grid-template-columns: minmax(0, 1fr) 200px; background: var(--green); color: white; margin-bottom: 0; }
+      .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 320px); background: var(--green); color: white; margin-bottom: 0; }
       .focus { padding: 15px 18px; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
       .section-label { margin: 0 0 5px; color: #c4dbcf; font-size: 12px; }
       .focus-title { margin: 0 0 5px; font-size: clamp(22px, 2.5vw, 27px); line-height: 1.15; letter-spacing: -0.025em; }
@@ -55,7 +55,7 @@
       .next-callout-title { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
       .focus-actions { display: flex; flex-wrap: wrap; gap: 7px; }
       .focus-actions button { margin: 0; }
-      .timer { border-left: 1px solid #477764; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+      .timer { min-height: 230px; border-left: 1px solid #477764; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
       .timer-display { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
       .timer-phase { color: #d6e5dc; font-size: 12px; }
       .timer-countdown { font-size: 27px; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
@@ -63,6 +63,10 @@
       .timer-controls button { border: 0; padding: 5px 8px; background: #d6e5dc; color: var(--green); font: inherit; font-size: 12px; cursor: pointer; }
       .timer-controls button:hover { background: white; }
       .timer-controls button:disabled { opacity: .48; cursor: default; }
+      .timer .micro-timer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 8px; }
+      .timer .micro-timer-label { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .timer .micro-timer button { padding: 5px 7px; white-space: nowrap; }
+      #micro-timer[hidden] { display: grid; visibility: hidden; }
       .dialog { width: min(680px, calc(100vw - 28px)); max-height: min(82vh, 760px); margin: auto; border: 1px solid var(--line); padding: 0; color: var(--ink); background: var(--paper); box-shadow: 0 20px 70px #10251c55; }
       .dialog::backdrop { background: #10251caa; backdrop-filter: blur(3px); }
       .dialog-content { max-height: min(82vh, 760px); overflow: auto; padding: 22px 24px 26px; }
@@ -110,7 +114,18 @@
       h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
       .count { color: var(--muted); font-size: 13px; }
       .message { min-height: 18px; margin: 0 0 6px; color: #9a3d32; font-size: 13px; }
-      .task-form { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .7fr) minmax(130px, 1fr) minmax(95px, .7fr) minmax(90px, .6fr); grid-template-areas: "task pri ctx mode minutes" "add . . . ."; gap: 8px; padding: 10px; margin-bottom: 10px; background: var(--paper); }
+      .message:empty { display: none; }
+      .task-entry-sticky { position: sticky; top: var(--sticky-top-height, 250px); z-index: 25; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 2px solid var(--green); background: var(--paper); }
+      .active-task-pin { padding: 0; }
+      .active-task-pin[hidden] { display: none; }
+      .active-task-pin > .task { border: 2px solid var(--green); background: var(--paper); }
+      .active-task-pin .action { border: 1px solid #52685c; background: #fff; color: #17231f; font-weight: 600; }
+      .active-task-pin .action:hover { border-color: var(--green); background: #e2eee7; color: #102f24; }
+      .active-task-pin .action.complete { border-color: var(--green); background: var(--green); color: #fff; font-weight: 700; }
+      .active-task-pin .action.complete:hover { border-color: #174b39; background: #174b39; color: #fff; }
+      .active-task-pin .priority-select, .active-task-pin .status-select { border: 1px solid #52685c; background: #fff; color: #17231f; font-weight: 600; }
+      .active-task-pin .task-minutes { border-color: #52685c; color: #17231f; }
+      .task-form { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(90px, .7fr) minmax(130px, 1fr) minmax(95px, .7fr) minmax(90px, .6fr); grid-template-areas: "task pri ctx mode minutes" "add . . . ."; gap: 8px; padding: 10px; margin: 0 0 6px; background: var(--paper); }
       .task-form label:nth-child(1) { grid-area: task; }
       .task-form label:nth-child(2) { grid-area: pri; }
       .task-form label:nth-child(3) { grid-area: ctx; }
@@ -182,7 +197,7 @@
         .brand { gap: 5px 9px; }
         .overview { grid-template-columns: 1fr; margin-bottom: 14px; }
         .focus { min-height: 0; padding: 12px; }
-        .timer { border-left: 0; border-top: 1px solid #477764; padding: 9px 12px; flex-direction: row; align-items: center; justify-content: space-between; }
+        .timer { border-left: 0; border-top: 1px solid #477764; padding: 9px 12px; flex-direction: column; align-items: stretch; justify-content: center; }
         .timer-countdown { font-size: 23px; }
         .timer-display { justify-content: flex-start; }
         .plan-path { max-width: calc(100vw - 120px); }
@@ -228,13 +243,6 @@
           <p class="section-label" id="focus-label">Focus attuale</p>
           <h2 class="focus-title" id="focus-title">Caricamento del piano…</h2>
           <p class="focus-detail" id="focus-detail"></p>
-          <div class="micro-timer" id="micro-timer" hidden aria-label="Micro timer task">
-            <span class="micro-timer-label" id="micro-timer-label"></span>
-            <strong id="micro-timer-countdown" role="timer">00:00</strong>
-            <button id="micro-timer-start" type="button">Avvia</button>
-            <button id="micro-timer-stop" type="button" disabled>Stop</button>
-            <button id="micro-timer-reset" type="button">Reset</button>
-          </div>
           <div class="next-callout" id="next-callout" hidden>
             <span class="next-callout-label">Prossimo</span>
             <strong class="next-callout-title" id="next-callout-title"></strong>
@@ -257,6 +265,13 @@
             <button id="timer-stop" type="button" disabled>Stop</button>
             <button id="timer-reset" type="button" disabled>Reset</button>
             <button id="timer-config-refresh" type="button">Ricarica configurazione</button>
+          </div>
+          <div class="micro-timer" id="micro-timer" hidden aria-label="Micro timer task">
+            <span class="micro-timer-label" id="micro-timer-label"></span>
+            <strong id="micro-timer-countdown" role="timer">00:00</strong>
+            <button id="micro-timer-start" type="button">Avvia</button>
+            <button id="micro-timer-stop" type="button" disabled>Stop</button>
+            <button id="micro-timer-reset" type="button">Reset</button>
           </div>
         </div>
       </section>
@@ -325,30 +340,33 @@
 
       <div class="content-layout">
       <section aria-labelledby="tasks-heading">
-        <div class="list-head">
-          <h2 id="tasks-heading">Tutti i task</h2>
-          <span class="count" id="task-count"></span>
-          <button class="action" id="activity-button" type="button">Grafico log</button>
+        <div class="task-entry-sticky" id="task-entry-sticky">
+          <div class="list-head">
+            <h2 id="tasks-heading">Tutti i task</h2>
+            <span class="count" id="task-count"></span>
+            <button class="action" id="activity-button" type="button">Grafico log</button>
+          </div>
+          <p class="message" id="message" role="status" aria-live="polite"></p>
+          <form class="task-form" id="task-form">
+            <label>Nuovo task
+              <input name="task" maxlength="200" required placeholder="Cosa vuoi fare?" />
+            </label>
+            <label>Priorità
+              <select name="pri" id="new-task-priority"></select>
+            </label>
+            <label>Contesto
+              <input name="ctx" maxlength="80" required placeholder="es. documentazione" />
+            </label>
+            <label>Modalità
+              <select name="mode"><option>FAST</option><option>LONG</option></select>
+            </label>
+            <label>Minuti (opzionale)
+              <input name="minutes" type="number" min="1" max="180" placeholder="—" />
+            </label>
+            <button class="primary" type="submit">Aggiungi</button>
+          </form>
+          <div class="active-task-pin" id="active-task-pin" hidden></div>
         </div>
-        <p class="message" id="message" role="status" aria-live="polite"></p>
-        <form class="task-form" id="task-form">
-          <label>Nuovo task
-            <input name="task" maxlength="200" required placeholder="Cosa vuoi fare?" />
-          </label>
-          <label>Priorità
-            <select name="pri" id="new-task-priority"></select>
-          </label>
-          <label>Contesto
-            <input name="ctx" maxlength="80" required placeholder="es. documentazione" />
-          </label>
-          <label>Modalità
-            <select name="mode"><option>FAST</option><option>LONG</option></select>
-          </label>
-          <label>Minuti (opzionale)
-            <input name="minutes" type="number" min="1" max="180" placeholder="—" />
-          </label>
-          <button class="primary" type="submit">Aggiungi</button>
-        </form>
         <div class="task-list" id="task-list"></div>
       </section>
       <aside class="active-sidebar" aria-labelledby="active-heading">
@@ -905,6 +923,9 @@
 
         const list = byId("task-list");
         list.replaceChildren();
+        const activeTaskPin = byId("active-task-pin");
+        activeTaskPin.replaceChildren();
+        activeTaskPin.hidden = true;
         if (!state.tasks.length) {
           addText(list, "p", "empty", "Non ci sono task nella tabella di plan.md.");
           return;
@@ -1070,6 +1091,11 @@
           row.append(main, tools);
           list.append(row);
         }
+        const activeTaskRow = focus ? byId(`task-${focus.id}`) : null;
+        if (activeTaskRow) {
+          activeTaskPin.hidden = false;
+          activeTaskPin.append(activeTaskRow);
+        }
       }
 
       async function loadState() {
@@ -1103,7 +1129,6 @@
 
       async function runAction(action, id, fields = {}) {
         const payload = { action, id, ...fields };
-        byId("message").textContent = "Aggiornamento…";
         try {
           const response = await fetch("/api/action", {
             method: "POST",
